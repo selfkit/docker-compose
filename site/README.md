@@ -39,5 +39,5 @@ python3 ../tools/site/check-pages-output.py _site
 
 - 全局搜索支持文件路径、正文、关联路径与报错。使用 ⌘ K 或 Ctrl K 打开搜索。
 - 收藏按路径保存在当前浏览器，草稿只保留到刷新为止。配置编辑、对比与下载不会写回仓库。
-- AI 工作台在本机模拟问答与流式响应，只使用模拟 Key。勾选包含 Key 后导出的 JSON 为明文。
+- AI 工作台由浏览器直连 OpenAI Chat Completions 或 Claude Messages。详见[连接与备份说明](../README.md#ai-助手)。
 - GitHub Actions 默认只验收，发布操作见[根目录说明](../README.md#github-pages)。

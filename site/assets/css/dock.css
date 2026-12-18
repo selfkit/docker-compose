@@ -120,3 +120,20 @@ mark {background:#ffdc83;color:#17253b}
 }
 .markdown table {margin-bottom:14px}
 @media(max-height:550px){#side>.tree {flex:none;overflow:visible}}
+
+/* AI connection and conversation */
+#apiForm {font-size:13px}
+#apiForm label {margin:8px 0}
+#apiForm input,#apiForm select {margin-top:4px;padding:7px 9px}
+#apiForm .row {flex-wrap:wrap;gap:4px}
+#apiForm small,#result,#modelInfo,.chat-error {overflow-wrap:anywhere}
+#result:not(:empty),.chat-error {margin:8px 0;padding:9px 12px;border-left:3px solid var(--blue);background:var(--soft)}
+.backup,.connect {padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+.connect {background:var(--bg);margin:10px 0;font-size:13px}
+.connect p {color:var(--sub);margin:5px 0 10px}
+.answer .editor {margin:8px 0}
+.answer .tools {white-space:normal}
+.answer pre {white-space:pre;scrollbar-width:thin}
+#thread .compact {font-size:12px;white-space:normal;overflow-wrap:anywhere}
+#thread .bubble {margin-left:10%;width:fit-content;max-width:90%;margin-inline-start:auto}
+#connection {max-width:100px}

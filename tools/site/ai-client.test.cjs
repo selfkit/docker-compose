@@ -5,7 +5,7 @@ const {test} = require("node:test");
 const vm = require("node:vm");
 const path = join(__dirname, "../../site/assets/js/ai-client.js");
 const api = vm.runInNewContext(readFileSync(path, "utf8") + "\naiClient", {
-  TextDecoder, TextEncoder, setInterval, clearInterval
+  TextDecoder, URL
 });
 for (const protocol of ["openai", "claude"]) {
   test(protocol + " decodes Chinese/emoji with one-byte network chunks", () => {
@@ -35,3 +35,24 @@ function frames(protocol, value) {
     return chunks.map(content => event({choices:[{delta:{content}}]})).join("") +
       event({choices:[{finish_reason:"stop"}]}) + "data: [DONE]\r\n\r\n"
   }
+
+test("OpenAI accepts a host, versioned base or full endpoint",()=>{
+  for(const suffix of ["","/v1/","/v1/chat/completions"]){
+    assert.equal(api.endpoint("openai","https://example.org"+suffix),"https://example.org/v1/chat/completions");
+  }
+  assert.equal(api.endpoint("openai","https://example.org/custom/v1"),"https://example.org/custom/v1/chat/completions");
+  assert.equal(api.endpoint("claude","https://example.org/v1/messages"),"https://example.org/v1/messages");
+});
+
+test("rejects remote HTTP and credentials embedded in URLs",()=>{
+  for(const value of ["http://example.org","https://name:key@example.org","https://example.org?key=test"]){
+    assert.throws(()=>api.endpoint("openai",value));
+  }
+});
+
+test("does not mark a truncated or failed generation as complete",()=>{
+  for(const [data,reason] of [[{choices:[{finish_reason:"length"}]},/上限/],[{error:{message:"quota"}} ,/quota/]]){
+    const parser=api.decode("openai",()=>{});
+    assert.throws(()=>parser.push(new TextEncoder().encode("data: "+JSON.stringify(data)+"\n\n")),reason);
+  }
+});

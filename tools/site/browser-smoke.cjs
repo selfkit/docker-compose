@@ -1,6 +1,6 @@
 /* Local browser smoke test against an already-built Jekyll directory.
  * Node 20: node --experimental-websocket tools/site/browser-smoke.cjs OUT [BASEURL]
- * Set CHROME_BIN to choose an installed Chrome/Chromium. No API calls are made.
+ * Set CHROME_BIN to choose an installed Chrome/Chromium. API requests use the loopback fixture only.
  */
 const assert = require("node:assert/strict");
 const {spawn} = require("node:child_process");
@@ -27,10 +27,32 @@ const mime = {".svg":"image/svg+xml",".html":"text/html; charset=utf-8",".css":"
 
 async function main() {
   const profile=await mkdtemp(join(tmpdir(),"dock-chrome-"));
+  const calls=[];
   const server=createServer(async (req,res) => {
     try {
       const path=new URL(req.url,"http://localhost").pathname;
       if(!path.startsWith(base+"/")) throw Error("Base URL");
+      if(path===base+"/v1/chat/completions"){
+        let data="";
+        for await(const chunk of req)data+=chunk;
+        const body=JSON.parse(data);
+        calls.push({...body,auth:req.headers.authorization});
+        if(body.model!=="test-model"||req.headers.authorization!=="Bearer local-test"){
+          res.writeHead(401,{"Content-Type":"application/json"}).end(JSON.stringify({error:{message:"invalid key"}}));
+          return;
+        }
+        const q=body.messages.at(-1).content;
+        if(q.startsWith("普通回复")){
+          res.writeHead(200,{"Content-Type":"application/json"}).end(JSON.stringify({choices:[{message:{content:"下一轮"}}]}));
+          return;
+        }
+        const sse=text=>"data: "+JSON.stringify({choices:[{delta:{content:text}}]})+"\r\n\r\n";
+        res.writeHead(200,{"Content-Type":"text/event-stream"});
+        res.write(sse("收到"));
+        if(q.startsWith("等待停止"))return;
+        res.end(sse("\n```yaml\nservices: {}\n```\n<img src=x>")+"data: [DONE]\n\n");
+        return;
+      }
       const file=resolve(out,"."+path.slice(base.length)+(path.endsWith("/")?"index.html":""));
       if(!file.startsWith(out+sep) || !mime[extname(file)]) throw Error("Path");
       const body=await readFile(file);
@@ -109,15 +131,57 @@ async function main() {
     assert.equal(await run("document.querySelector('mark')?.textContent"),"repomd.xml");
     await run("go(redis); [...document.querySelectorAll('.tools button')].find(b=>b.textContent.includes('编辑')).click(); $('editing').value=$('editing').value.replace('6378','6381'); $('editing').dispatchEvent(new Event('input')); document.querySelector('.tools button').click(); [...document.querySelectorAll('.status button')].find(b=>b.textContent==='对比原文').click()");
     assert.equal(await run("document.querySelector('.plus').textContent.includes('6381')"),true);
-    await run("document.querySelector('[title=收藏]').click(); document.querySelector('#nav button:last-child').click(); ask(1); $('send').click()");
-    assert.equal(await run("m.open && $('confirm-send') !== null && !job"),true);
-    await run("$('confirm-send').click()");
-    await until(()=>run("chat.at(-1)?.done && chat.at(-1).a.includes('6380')"),"Offline mock did not complete");
-    await run("settings(); $('protocol').value='claude'; $('protocol').dispatchEvent(new Event('change')); $('key').value='demo-only'; testStream()");
-    await until(()=>run("$('result')?.textContent.includes('未连接服务')"),"Claude mock test did not complete");
+    await run("document.querySelector('[title=收藏]').click(); openWorkbench(); $('question').value='帮我解释'; $('send').click()");
+    assert.equal(await run("m.open && m.innerText.includes('请先配置') && !job"),true);
+    assert.equal(calls.length,0);
+    const setup={version:1,protocol:'openai',model:'test-model',url:origin+base+'/v1',key:'local-test'};
+    await run(`importConfig({files:[new File([${JSON.stringify(JSON.stringify(setup))}],'backup.json')]});void 0`);
+    await until(()=>run("$('key').value==='local-test'"),"Import failed");
+    assert.equal(calls.length,0);
+    assert.equal(await run("!config && !$('withKey').checked"),true);
+    await send("Page.setDownloadBehavior",{behavior:"allow",downloadPath:profile});
+    async function backup(name){
+      const file=join(profile,name);
+      await until(async()=>{try{return (await readFile(file)).length>0}catch{return false}},"Backup missing");
+      return JSON.parse(await readFile(file,"utf8"));
+    }
+    await run("exportConfig()");
+    const safe=await backup("compose-hub-openai.json");
+    assert.deepEqual(safe,{version:1,protocol:'openai',model:setup.model,url:setup.url});
+    await run("$('withKey').checked=true;exportConfig()");
+    const saved=await backup("compose-hub-openai-private.json");
+    assert.deepEqual(saved,setup);
+    await run(`$('key').value='';importConfig({files:[new File([${JSON.stringify(JSON.stringify(saved))}],'restored.json')]});void 0`);
+    await until(()=>run("$('key').value==='local-test' && !$('withKey').checked"),"Backup restore failed");
+    await run("$('test').click()");
+    await until(()=>run("$('result').textContent.includes('连接成功')"),"Connection test failed");
+    assert.deepEqual(calls[0].messages,[{role:"user",content:"仅回复 OK"}]);
+    await run("$('remember').checked=true;$('apiForm').requestSubmit()");
+    assert.equal(await run("$('question').value"),"帮我解释");
+    await run("$('send').click()");
+    await until(()=>run("chat.at(-1)?.done"),"Streaming chat failed");
+    assert.equal(calls[1].stream,true);
+    assert.match(calls[1].messages[0].content,/6381/);
+    assert.equal(await run("chat[0].blocks[0][2]==='services: {}\\n' && !document.querySelector('.answer img')"),true);
+    await run("refs=[];$('question').value='普通回复';send()");
+    await until(()=>run("chat.at(-1)?.a==='下一轮' && !job"),"JSON chat failed");
+    assert.deepEqual(calls[2].messages.map(m=>m.role),["user","assistant","user"]);
+    assert.equal(calls[2].messages[1].content,await run("chat[0].a"));
+    assert.equal(calls[2].messages[2].content,"普通回复");
+    await run("resetChat();resume(0);$('question').value='等待停止';send()");
+    await until(()=>run("chat.length===3 && chat.at(-1).a==='收到'"),"No partial text");
+    await run("$('send').click()");
+    assert.equal(await run("!job && chat.at(-1).error.includes('停止')"),true);
+    await run("settings();$('key').value='invalid';$('test').click()");
+    await until(()=>run("$('result').textContent.includes('401')"),"API error not shown");
+    await run("m.close();review(0,0);$('applyDraft').click()");
+    assert.equal(await run("body(redis).trim()"),"services: {}");
     await dims(390,844,true);
     await send("Page.reload");
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Mobile UI did not render");
+    assert.equal(await run("config?.model==='test-model' && !chat.length"),true);
+    await run("settings();save()");
+    assert.equal(await run("!config && !sessionStorage.getItem(sessionKey)"),true);
     assert.equal(await run("[...stars].includes(redis) && body(redis).includes('6378')"),true);
     assert.equal(await run("document.documentElement.scrollWidth<=390 && $('view').scrollWidth<=390"),true);
     await run("document.querySelector('#nav button:last-child').click(); document.querySelector('#nav [data-kind=Dockerfile]').click()");
@@ -137,7 +201,7 @@ async function main() {
     })`)
     assert.deepEqual(failures,[])
     assert.equal(requests.every(url=>url.startsWith(origin+base+"/")),true,requests.join(", "));
-    console.log("Catalog, mobile tabs, search, edit/diff, reload, favorites, confirmation, both mock protocols and no outbound requests: OK ("+(base||"/")+")");
+    console.log("Catalog, mobile tabs, search, edit/diff, reload, favorites, AI configuration, streaming, follow-up, stop, errors and loopback-only requests: OK ("+(base||"/")+")");
   } finally {
     ws?.close();
     if(child && child.exitCode===null) { const done=once(child,"exit").catch(()=>{}); child.kill(); await Promise.race([done,pause(1500)]); }
