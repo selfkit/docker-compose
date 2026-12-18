@@ -89,6 +89,7 @@ cd site
 # rbenv install 3.3.8
 # eval "$(rbenv init - zsh)"
 # rbenv local 3.3.8
+# gem sources --add https://rubygems.org/ --remove https://gems.ruby-china.com/
 gem install bundler
 bundle install
 bundle exec jekyll serve
