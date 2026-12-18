@@ -118,7 +118,6 @@ Object.assign(icons,{
 $('searchBtn').innerHTML=icon('search')+'<span>搜索配置、文档、报错</span><span class="sp"></span><kbd>⌘ K</kbd>'
 $('theme').innerHTML=icon('moon');$('gear').insertAdjacentHTML('afterbegin',icon('gear'));$('spark').innerHTML=icon('ai')
 const entries=catalog.entries, docs=catalog.docs
-const pages=['配置仓库','知识库','AI 工作台']
 const kinds={Dockerfile:'Dockerfile',DockerCompose:'Docker Compose',KnowledgeBase:'知识库'}
 const attr=s=>esc(s).replaceAll('"','&quot;')
 const byPath=new Map(entries.map((d,i)=>[d.path,i]))
@@ -174,7 +173,7 @@ try{
     if(byPath.has(path))stars.add(byPath.get(path))
   }
 }catch{/* Storage disabled */}
-let id=redis??0,page=0,tab=0,editing=false,diff=false,refs=[id],recent=[],changes={},chat=[],historyList=[],job,openAI=innerWidth>1080,selectedFile=0
+let id=redis??0,workbench=false,tab=0,editing=false,diff=false,refs=[id],recent=[],changes={},chat=[],historyList=[],job,openAI=innerWidth>1080,selectedFile=0
 const body=i=>changes[i]??entries[i].text
 function toggleStar(i){
   stars.has(i)?stars.delete(i):stars.add(i)
@@ -203,22 +202,26 @@ function tree(rows){
   return root
 }
 const navigation=tree(entries)
+const categories=Object.keys(kinds).filter(k=>navigation.dirs.has(k)).map(kind=>({
+  kind, count:entries.filter(d=>d.kind===kind).length,
+  symbol:{Dockerfile:'cube',DockerCompose:'layers',KnowledgeBase:'book'}[kind]
+}))
+function topNav(){
+  const active='class="on" aria-current="page"'
+  return categories.map(({kind,count,symbol})=>
+    `<button data-kind="${kind}" ${!workbench&&entries[id].kind===kind?active:''} onclick="selectKind('${kind}')">
+      ${icon(symbol)}${kinds[kind]}<small>${count}</small></button>`
+  ).join('')+`<button ${workbench?active:''} onclick="openWorkbench()">${icon('ai')}AI 工作台</button>`
+}
 function sideTree(){
-  const groups=Object.keys(kinds).filter(k=>navigation.dirs.has(k))
-  const buttons=groups.map(k=>{
-    const count=entries.filter(d=>d.kind===k).length
-    return `<button aria-expanded="${entries[id].kind===k}" onclick="selectKind('${k}')">
-      ${icon(k==='KnowledgeBase'?'book':k==='Dockerfile'?'cube':'layers')}${kinds[k]}<span class="sp"></span><small>${count}</small></button>`
-  }).join('')
-  return `<div class="kinds">${buttons}</div>
-    <div class="tree-heading">资料目录<button title="全部折叠" aria-label="全部折叠" onclick="collapseGroups()">${icon('collapse')}</button></div>
-    <div class="tree">${groups.map(k=>
-    `<div ${entries[id].kind===k?'':'hidden'}>${branch(navigation.dirs.get(k),k+'/')}</div>`).join('')}</div>`
+  const kind=entries[id].kind
+  return `<div class="tree-heading">资料目录<button title="全部折叠" aria-label="全部折叠" onclick="collapseGroups()">${icon('collapse')}</button></div>
+    <div class="tree">${branch(navigation.dirs.get(kind),kind+'/')}</div>`
 }
 function selectKind(kind){
   const target=recent.find(i=>entries[i].kind===kind)??(kind==='KnowledgeBase'?byPath.get('KnowledgeBase/README.md'):null)
   go(target??entries.findIndex(d=>d.kind===kind))
-  if(innerWidth<=780)$('app').classList.add('show')
+  if(innerWidth<=780)toggleDirectory()
 }
 function handbook(){
   const path=entries[id].kind+'/README.md'
@@ -226,29 +229,26 @@ function handbook(){
   else {openBox('分类手册',article(path));prepareArticles(m)}
 }
 function collapseGroups(){
-  for(const group of document.querySelectorAll('#side .tree>div:not([hidden]) details[open]'))group.open=false
+  for(const group of document.querySelectorAll('#side .tree details[open]'))group.open=false
 }
 function branch(node,prefix='',attachments=false){
-  function leaf(i,label){
+  function leaf(i){
     const file=attachments?entries[id].files[i]:entries[i]
     const name=file.path.split('/').pop()
-    const text=label??(file.kind==='DockerCompose'?name.replace(/^docker-compose-/,''):name)
+    const text=file.kind==='DockerCompose'?name.replace(/^docker-compose-/,''):name
     return `<button title="${attr(file.path)}" class="leaf ${(attachments?selectedFile:id)===i?'on':''}"
       onclick="${attachments?'previewFile':'go'}(${i})">${icon('file')}<span>${esc(text)}</span>${attachments?(file.example?'<small>示例</small>':''):(stars.has(i)?'★':'')}</button>`
   }
   const groups=[...node.dirs].sort(([a],[b])=>a.localeCompare(b,'zh-CN',{numeric:true}))
   const html=groups.map(([label,child])=>{
     const path=prefix+label+'/'
-    if(!attachments&&prefix==='DockerCompose/'&&!child.dirs.size&&child.items.length===1){
-      return leaf(child.items[0],label)
-    }
     const count=!attachments&&!child.dirs.size&&child.items.length>1?`<small>${child.items.length}</small>`:''
     const active=!attachments&&entries[id].path.startsWith(path)
     return `<details data-group="${attr(path)}" ${attachments||openGroups.has(path)?'open':''}>
       <summary class="${active?'active':''}">${icon('folder')}<span title="${attr(label)}">${esc(label)}</span>${count}</summary>
       <div class="children">${branch(child,path,attachments)}</div></details>`
   }).join('')
-  return html+node.items.map(i=>leaf(i)).join('')
+  return html+node.items.map(leaf).join('')
 }
 $('side').addEventListener('toggle',event=>{
   const el=event.target
@@ -262,7 +262,7 @@ function route(){
 }
 window.addEventListener('hashchange',route)
 function go(i,t=0,push=true){
-  id=i;page=+isDoc(i);tab=availableTabs().has(t)?t:0
+  id=i;workbench=false;tab=availableTabs().has(t)?t:0
   editing=diff=false
   recent=[i,...recent.filter(x=>x!==i)]
   refs=[id]
@@ -293,24 +293,23 @@ function updateURL(){
   const url='#'+new URLSearchParams({file:entries[id].path,tab})
   if(location.hash!==url)history.pushState(null,'',url)
 }
-function switchPage(p){
-  if(p===2){page=2;openAI=true;$('app').classList.remove('show');render()}
-  else go(recent.find(i=>+isDoc(i)===p)??(p?byPath.get('KnowledgeBase/README.md'):redis)??entries.findIndex((_,i)=>+isDoc(i)===p))
+function openWorkbench(){
+  workbench=true;openAI=true;$('app').classList.remove('show');render()
 }
-function layout(){$('app').classList.toggle('closed',!openAI&&page!==2);$('app').classList.toggle('full',page===2)}
-function closeAI(){openAI=false;if(page===2)page=+isDoc(id);render()}
+function layout(){$('app').classList.toggle('closed',!openAI);$('app').classList.toggle('full',workbench)}
+function closeAI(){openAI=false;workbench=false;render();revealSelection()}
 function render(){
   layout()
-  $('nav').innerHTML=pages.map((p,i)=>`<button class="${page===i?'on':''}" onclick="switchPage(${i})">${icon(['cube','book','ai'][i])}${p}</button>`).join('')
+  $('nav').innerHTML=topNav()
   const scroll=$('side').querySelector('.tree')?.scrollTop||0
-  $('side').innerHTML=page===2?
+  $('side').innerHTML=workbench?
     '<button class="main" onclick="resetChat()">＋ 新对话</button><hr><small>本次浏览的对话</small>'+
     historyList.map((x,i)=>'<button class="history" onclick="resume('+i+')">'+esc(x.q.slice(0,22))+'</button>').join('')+
     '<button onclick="historyList=[];resetChat()">清空历史</button>':
     `<div class="shortcuts"><button onclick="collection('我的收藏',[...stars])">${icon('star')}收藏<small>${stars.size}</small></button>
     <button onclick="collection('最近浏览',recent)">${icon('clock')}最近浏览</button></div>
     ${sideTree()}<footer><button onclick="handbook()">${icon('book')}分类手册<span class="sp"></span>↗</button></footer>`
-  if(page!==2)$('side').querySelector('.tree').scrollTop=scroll
+  if(!workbench)$('side').querySelector('.tree').scrollTop=scroll
   view();drawChat()
 }
 
@@ -517,7 +516,7 @@ let a=yaml?draft:!selected.length?'未选择资料，请添加引用。':/启动
 let x={q,a:'',refs:selected,yaml};chat.push(x)
 job = dockMockStream.run(config?.protocol || 'openai', a, {
     text: chunk => { x.a += chunk; drawChat() },
-    done: () => { job=null; x.done=true; historyList.unshift(x); if(page===2)render();else drawChat() }
+    done: () => { job=null; x.done=true; historyList.unshift(x); if(workbench)render();else drawChat() }
   })
 drawChat()
 }

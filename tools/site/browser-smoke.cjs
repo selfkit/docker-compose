@@ -77,10 +77,22 @@ async function main() {
     assert.equal(await run("document.styleSheets.length"),1);
     await until(()=>run("document.querySelector('.brand img').naturalWidth > 0"),"Docker icon did not load");
     assert.equal(await run("document.querySelector('.brand').textContent"),"Compose Hub");
-    assert.equal(await run("document.querySelectorAll('#side .leaf').length === entries.length && entries.length > 100"),true);
+    assert.equal(await run("entries.length > 100 && document.querySelectorAll('#nav [data-kind]').length===3"),true);
+    for(const kind of ['Dockerfile','KnowledgeBase','DockerCompose']){
+      await run(`document.querySelector('#nav [data-kind="${kind}"]').click()`);
+      assert.equal(await run("document.querySelector('#nav [aria-current]').dataset.kind"),kind);
+      assert.equal(await run("document.querySelectorAll('#side .leaf').length"),await run(`entries.filter(d=>d.kind==='${kind}').length`));
+    }
     await run("document.querySelector('#side .tree-heading button').click()");
     assert.equal(await run("document.querySelector('#side details[open]')"),null);
-    await run("document.querySelector('#side .tree>div>.leaf[title$=\"docker-compose-mysql.yml\"]').click()");
+    for(const service of ["teamcity","mysql"]){
+      const folder = `document.querySelector('#side details[data-group="DockerCompose/${service}/"]')`;
+      await run(`${folder}.querySelector('summary').click()`);
+      assert.equal(await run(`${folder}.open`),true);
+      await run(`${folder}.querySelector('.children .leaf').click()`);
+      assert.equal(await run("entries[id].path"),`DockerCompose/${service}/docker-compose-${service}.yml`);
+      assert.equal(await run(`${folder}.querySelector('.leaf.on').textContent`),service+".yml");
+    }
     assert.equal(await run("entries[id].title"),"MySQL");
     await run("go(redis)");
     assert.equal(await run("showTab(1); $('view').innerText.includes('docker-compose-redis.yml') && !$('view').innerText.includes('docker-compose-redis-cluster.yml')"), true);
@@ -97,7 +109,7 @@ async function main() {
     assert.equal(await run("document.querySelector('mark')?.textContent"),"repomd.xml");
     await run("go(redis); [...document.querySelectorAll('.tools button')].find(b=>b.textContent.includes('编辑')).click(); $('editing').value=$('editing').value.replace('6378','6381'); $('editing').dispatchEvent(new Event('input')); document.querySelector('.tools button').click(); [...document.querySelectorAll('.status button')].find(b=>b.textContent==='对比原文').click()");
     assert.equal(await run("document.querySelector('.plus').textContent.includes('6381')"),true);
-    await run("document.querySelector('[title=收藏]').click(); switchPage(2); ask(1); $('send').click()");
+    await run("document.querySelector('[title=收藏]').click(); document.querySelector('#nav button:last-child').click(); ask(1); $('send').click()");
     assert.equal(await run("m.open && $('confirm-send') !== null && !job"),true);
     await run("$('confirm-send').click()");
     await until(()=>run("chat.at(-1)?.done && chat.at(-1).a.includes('6380')"),"Offline mock did not complete");
@@ -108,7 +120,9 @@ async function main() {
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Mobile UI did not render");
     assert.equal(await run("[...stars].includes(redis) && body(redis).includes('6378')"),true);
     assert.equal(await run("document.documentElement.scrollWidth<=390 && $('view').scrollWidth<=390"),true);
-    await run("document.querySelector('.mobile').click()");
+    await run("document.querySelector('#nav button:last-child').click(); document.querySelector('#nav [data-kind=Dockerfile]').click()");
+    assert.equal(await run("$('app').classList.contains('show') && entries[id].kind==='Dockerfile' && !$('app').classList.contains('full')"),true);
+    await run("toggleDirectory();go(redis);document.querySelector('.mobile').click()");
     assert.equal(await run("document.querySelector('#app').classList.contains('show') && getComputedStyle($('side')).display !== 'none'"),true);
     await run("toggleDirectory()");
     const failures=await run(`entries.flatMap((d,i)=>{
