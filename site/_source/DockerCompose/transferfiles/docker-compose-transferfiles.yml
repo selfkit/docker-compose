@@ -1,0 +1,14 @@
+---
+version: '3'
+services:
+  transferfiles:
+    image: tannnn/transferfiles:0.0.1
+    container_name: transferfiles
+    privileged: true
+    restart: unless-stopped
+    ports:
+    - "${APP_PORT:-3000}:3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m

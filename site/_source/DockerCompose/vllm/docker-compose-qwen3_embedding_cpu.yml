@@ -1,0 +1,62 @@
+---
+services:
+  vllm-service:
+    image: public.ecr.aws/q9t5s3a7/vllm-cpu-release-repo:v0.11.2
+    container_name: qwen3_embedding
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '16'
+          memory: 32G
+        reservations:
+          cpus: '8'
+          memory: 16G
+    ports:
+    - 7300:8000
+    - 7301:8001
+    volumes:
+    - "./models/Qwen3-Embedding-8B:/models/Qwen3-Embedding-8B"
+    environment:
+    - MODEL=/models/Qwen3-Embedding-8B
+    - TRUST_REMOTE_CODE=true
+    - OMP_NUM_THREADS=16
+    - MKL_NUM_THREADS=16
+    command:
+    - "--model"
+    - "/models/Qwen3-Embedding-8B"
+    - "--task"
+    - embed
+    - "--served-model-name"
+    - qwen3-emb
+    - "--hf_overrides"
+    - '{"is_matryoshka": true}'
+    - "--host"
+    - 0.0.0.0
+    - "--port"
+    - '8000'
+    - "--dtype"
+    - auto
+    - "--max-model-len"
+    - '40960'
+    - "--max-num-batched-tokens"
+    - '40960'
+    - "--max-num-seqs"
+    - '4'
+    - "--block-size"
+    - '32'
+    - "--dtype"
+    - float32
+    - "--max-model-len"
+    - '8192'
+    - "--max-num-seqs"
+    - '1'
+    - "--max-num-batched-tokens"
+    - '8192'
+    - "--block-size"
+    - '16'
+    - "--enforce-eager"
+    - "--disable-log-stats"
+    - "--enable-auto-tool-choice"
+    - "--tool-call-parser"
+    - hermes

@@ -1,0 +1,16 @@
+---
+version: '3'
+services:
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    privileged: true
+    restart: unless-stopped
+    environment:
+    - TZ=Asia/Shanghai
+    volumes:
+    - "./data:/var/lib/grafana"
+    - "./log:/var/log/grafana"
+    - "./conf/grafana.ini:/etc/grafana/grafana.ini"
+    ports:
+    - 8401:3000

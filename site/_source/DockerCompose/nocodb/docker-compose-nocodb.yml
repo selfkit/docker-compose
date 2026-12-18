@@ -1,0 +1,18 @@
+---
+services:
+  nginx-ui:
+    image: nocodb/nocodb:latest
+    container_name: nocodb
+    privileged: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    environment:
+      NC_DB: REPLACE_ME
+      NC_AUTH_JWT_SECRET: REPLACE_ME
+    volumes:
+    - "./data:/usr/app/data/"
+    ports:
+    - 8122:8080

@@ -1,0 +1,20 @@
+---
+version: '3'
+services:
+  teamcity:
+    image: jetbrains/teamcity-server:2025.03
+    container_name: teamcity-server
+    privileged: true
+    restart: unless-stopped
+    ports:
+    - "${WEB_PORT:-8111}:8111"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    volumes:
+    - "./data:/data/teamcity_server/datadir"
+    - "./logs:/opt/teamcity/logs"

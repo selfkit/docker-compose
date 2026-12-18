@@ -1,0 +1,20 @@
+---
+services:
+  nginx-ui:
+    image: uozi/nginx-ui:v2.0.0-beta.24
+    container_name: nginx-ui
+    privileged: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    environment:
+    - TZ=Asia/Shanghai
+    volumes:
+    - "./ui/appdata/nginx:/etc/nginx"
+    - "./ui/appdata/nginx-ui:/etc/nginx-ui"
+    - "./ui/www:/var/www"
+    ports:
+    - 8080:80
+    - 8443:443

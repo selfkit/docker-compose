@@ -1,0 +1,41 @@
+---
+version: '3'
+networks:
+  es: 
+services:
+  elasticsearch:
+    image: elasticsearch:8.11.1
+    container_name: elasticsearch
+    restart: always
+    privileged: true
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    volumes:
+    - "./data:/usr/share/elasticsearch/data"
+    - "./logs:/usr/share/elasticsearch/logs"
+    - "./plugins:/usr/share/elasticsearch/plugins"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      cluster.name: docker-cluster
+      network.host: 0.0.0.0
+      discovery.type: single-node
+      ES_JAVA_OPTS: "-Xmx2g -Xms2g"
+      ELASTIC_PASSWORD: REPLACE_ME
+      xpack.security.enabled: 'true'
+      xpack.security.http.ssl.enabled: 'false'
+      xpack.security.transport.ssl.enabled: 'false'
+      http.cors.enabled: 'true'
+      http.cors.allow-origin: "/.*/"
+      http.cors.allow-methods: OPTIONS, HEAD, GET, POST, PUT, DELETE
+      http.cors.allow-headers: Authorization,Content-Type
+      http.max_initial_line_length: 8kb
+      http.max_header_size: 16kb
+      http.max_content_length: 500mb
+    ports:
+    - "${ES_PORT:-9200}:9200"
+    - "${ES_TRANSPORT_PORT:-9300}:9300"
+    networks:
+    - es

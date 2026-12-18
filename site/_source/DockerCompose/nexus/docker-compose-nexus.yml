@@ -1,0 +1,15 @@
+---
+version: '3'
+services:
+  nexus:
+    image: sonatype/nexus3:3.75.1-alpine
+    privileged: true
+    container_name: nexus
+    restart: unless-stopped
+    volumes:
+    - "./data:/nexus-data"
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+    - 1100:8081
+    - 1102:1102

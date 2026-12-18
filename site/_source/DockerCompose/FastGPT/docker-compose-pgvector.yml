@@ -1,0 +1,128 @@
+---
+version: '3.3'
+services:
+  fastgptpg:
+    image: pgvector/pgvector:0.7.0-pg15
+    container_name: fastgptpg
+    restart: always
+    ports:
+    - 5432:5432
+    networks:
+    - fastgpt
+    environment:
+    - POSTGRES_USER=username
+    - POSTGRES_PASSWORD=REPLACE_ME
+    - POSTGRES_DB=postgres
+    volumes:
+    - "./pg/data:/var/lib/postgresql/data"
+  fastgptmongo:
+    image: mongo:4.4.29
+    container_name: fastgptmongo
+    restart: always
+    ports:
+    - 27017:27017
+    networks:
+    - fastgpt
+    command: mongod --keyFile /data/mongodb.key --replSet rs0
+    environment:
+    - MONGO_INITDB_ROOT_USERNAME=REPLACE_ME
+    - MONGO_INITDB_ROOT_PASSWORD=REPLACE_ME
+    volumes:
+    - "./mongo/data:/data/db"
+    entrypoint:
+    - bash
+    - "-c"
+    - |
+      openssl rand -base64 128 > /data/mongodb.key
+      chmod 400 /data/mongodb.key
+      chown 999:999 /data/mongodb.key
+      echo 'const isInited = rs.status().ok === 1
+      if(!isInited){
+        rs.initiate({
+            _id: "rs0",
+            members: [
+                { _id: 0, host: "fastgptmongo:27017" }
+            ]
+        })
+      }' > /data/initReplicaSet.js
+      # 启动MongoDB服务
+      exec docker-entrypoint.sh "$$@" &
+
+      # 等待MongoDB服务启动
+      until mongo -u REPLACE_ME -p REPLACE_ME --authenticationDatabase admin --eval "print('waited for connection')" > /dev/null 2>&1; do
+        echo "Waiting for MongoDB to start..."
+        sleep 2
+      done
+
+      # 执行初始化副本集的脚本
+      mongo -u REPLACE_ME -p REPLACE_ME --authenticationDatabase admin /data/initReplicaSet.js
+
+      # 等待docker-entrypoint.sh脚本执行的MongoDB服务进程
+      wait $$!
+  sandbox:
+    container_name: sandbox
+    image: ghcr.io/labring/fastgpt-sandbox:latest
+    networks:
+    - fastgpt
+    restart: always
+  fastgpt:
+    container_name: fastgpt
+    image: ghcr.io/labring/fastgpt:v4.8.5
+    ports:
+    - 3000:3000
+    networks:
+    - fastgpt
+    depends_on:
+    - fastgptmongo
+    - fastgptpg
+    - sandbox
+    restart: always
+    environment:
+    - DEFAULT_ROOT_PSW=REPLACE_ME
+    - OPENAI_BASE_URL=http://oneapi:3000/v1
+    - CHAT_API_KEY=REPLACE_ME
+    - DB_MAX_LINK=30
+    - TOKEN_KEY=REPLACE_ME
+    - ROOT_KEY=REPLACE_ME
+    - FILE_TOKEN_KEY=REPLACE_ME
+    - MONGODB_URI=REPLACE_ME
+    - PG_URL=REPLACE_ME
+    - SANDBOX_URL=http://sandbox:3000
+    - LOG_LEVEL=info
+    volumes:
+    - "./config.json:/app/data/config.json"
+  fastgptmysql:
+    image: mysql:8.0.36
+    container_name: fastgptmysql
+    restart: always
+    ports:
+    - 3406:3306
+    networks:
+    - fastgpt
+    command: "--default-authentication-plugin=mysql_native_password"
+    environment:
+      MYSQL_ROOT_PASSWORD: REPLACE_ME
+      MYSQL_DATABASE: oneapi
+    volumes:
+    - "./mysql:/var/lib/mysql"
+  oneapi:
+    container_name: oneapi
+    image: ghcr.io/songquanpeng/one-api:latest
+    ports:
+    - 3001:3000
+    depends_on:
+    - fastgptmysql
+    networks:
+    - fastgpt
+    restart: always
+    environment:
+    - SQL_DSN=REPLACE_ME
+    - SESSION_SECRET=REPLACE_ME
+    - MEMORY_CACHE_ENABLED=true
+    - BATCH_UPDATE_ENABLED=true
+    - BATCH_UPDATE_INTERVAL=10
+    - INITIAL_ROOT_TOKEN=REPLACE_ME
+    volumes:
+    - "./oneapi:/data"
+networks:
+  fastgpt: 

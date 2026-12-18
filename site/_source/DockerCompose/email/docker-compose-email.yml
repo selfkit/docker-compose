@@ -1,0 +1,21 @@
+---
+version: '3'
+services:
+  email:
+    image: ghcr.io/jinnrry/pmail:v2.8.1
+    privileged: true
+    container_name: email
+    restart: unless-stopped
+    volumes:
+    - "./config:/work/config"
+    ports:
+    - '25:25'
+    - 80:80
+    - 443:443
+    - 110:110
+    - 465:465
+    - 995:995
+    - 993:993
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8

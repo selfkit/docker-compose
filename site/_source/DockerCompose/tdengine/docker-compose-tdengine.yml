@@ -1,0 +1,26 @@
+---
+version: '3'
+services:
+  teamcity:
+    image: tdengine/tsdb:192.0.2.6
+    container_name: tdengine
+    privileged: true
+    restart: unless-stopped
+    ports:
+    - 6030:6030
+    - 6041:6041
+    - 6043:6043
+    - 6060:6060
+    - 6044-6049:6044-6049
+    - 6044-6045:6044-6045/udp
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      EXPLORER_SKIP_REGISTER: true
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    volumes:
+    - "./data/taos/dnode/data:/var/lib/taos"
+    - "./data/taos/dnode/log:/var/log/taos"

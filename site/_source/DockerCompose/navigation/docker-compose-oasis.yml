@@ -1,0 +1,23 @@
+---
+version: '3.8'
+services:
+  oasis:
+    container_name: oasis
+    image: tannnn/oasis:0.0.4
+    restart: unless-stopped
+    ports:
+    - 1249:1249
+    environment:
+      OASIS_DEF_PWD: REPLACE_ME
+      OASIS_DEF_UNAME: "${OASIS_DEF_UNAME:-tan}"
+      OASIS_DEF_SITE_TITLE: "${OASIS_DEF_SITE_TITLE:-Oasis}"
+      FILE_MAX_SIZE: "${FILE_MAX_SIZE:-500MB}"
+      FILE_MAX_REQUEST: "${FILE_MAX_REQUEST:-500MB}"
+      DB_USERNAME: "${DB_USERNAME:-sa}"
+      DB_PASSWORD: REPLACE_ME
+      H2_CONSOLE_ENABLED: "${H2_CONSOLE_ENABLED:-false}"
+      DOC_PASSWORD: REPLACE_ME
+      DOC_USERNAME: "${DOC_USERNAME:-tan}"
+    volumes:
+    - "./api/db:/app/api/db"
+    - "./logs:/app/logs"

@@ -1,0 +1,17 @@
+---
+version: '3'
+services:
+  harness:
+    image: harness/harness
+    container_name: harness
+    privileged: true
+    restart: unless-stopped
+    environment:
+    - TZ=Asia/Shanghai
+    - GITNESS_URL_BASE=${GITNESS_URL_BASE:-http://192.0.2.2:3000}
+    volumes:
+    - "/var/run/docker.sock:/var/run/docker.sock"
+    - "./data:/data"
+    ports:
+    - 3000:3000
+    - 3022:3022

@@ -1,0 +1,86 @@
+---
+version: '3'
+networks:
+  es: 
+services:
+  cerebro:
+    image: lmenezes/cerebro:0.8.4
+    restart: unless-stopped
+    container_name: cerebro
+    ports:
+    - 19000:9000
+    command:
+    - "-Dhosts.0.host=http://elasticsearch:9200"
+    networks:
+    - es
+  elasticsearch:
+    image: elasticsearch:7.16.2
+    container_name: es7_01
+    restart: unless-stopped
+    privileged: true
+    volumes:
+    - "./share/es7data1:/usr/share/elasticsearch/data"
+    - "./share/node1logs:/usr/share/elasticsearch/logs"
+    - "./share/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml"
+    - "./share/plugins:/usr/share/elasticsearch/plugins"
+    - "./share/elastic-certificates.p12:/usr/share/elasticsearch/config/elastic-certificates.p12"
+    environment:
+      TZ: Asia/Shanghai
+      cluster.name: peter
+      node.name: es7_01
+      LANG: en_US.UTF-8
+      bootstrap.memory_lock: true
+      discovery.seed_hosts: es7_01,es7_02
+      cluster.initial_master_nodes: es7_01,es7_02
+      ES_JAVA_OPTS: "-Xmx2g -Xms2g"
+      ELASTIC_PASSWORD: REPLACE_ME
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+    - 9200:9200
+    - 9300:9300
+    networks:
+    - es
+  elasticsearch2:
+    image: elasticsearch:7.16.2
+    container_name: es7_02
+    restart: unless-stopped
+    privileged: true
+    volumes:
+    - "./share/es7data2:/usr/share/elasticsearch/data"
+    - "./share/node2logs:/usr/share/elasticsearch/logs"
+    - "./share/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml"
+    - "./share/plugins:/usr/share/elasticsearch/plugins"
+    - "./share/elastic-certificates.p12:/usr/share/elasticsearch/config/elastic-certificates.p12"
+    environment:
+      TZ: Asia/Shanghai
+      cluster.name: peter
+      node.name: es7_02
+      LANG: en_US.UTF-8
+      bootstrap.memory_lock: true
+      discovery.seed_hosts: es7_01,es7_02
+      cluster.initial_master_nodes: es7_01,es7_02
+      ES_JAVA_OPTS: "-Xmx2g -Xms2g"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    networks:
+    - es
+  kibana:
+    image: kibana:7.16.2
+    container_name: kibana
+    restart: unless-stopped
+    privileged: true
+    volumes:
+    - "./kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml"
+    ports:
+    - 5601:5601
+    depends_on:
+    - es7_01
+    links:
+    - es7_01
+    networks:
+    - es

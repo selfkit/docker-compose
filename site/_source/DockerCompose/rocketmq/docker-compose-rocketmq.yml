@@ -1,0 +1,46 @@
+---
+version: '3.8'
+services:
+  namesrv:
+    image: apache/rocketmq:5.2.0
+    container_name: rmqnamesrv
+    ports:
+    - 9876:9876
+    networks:
+    - rocketmq
+    command: sh mqnamesrv
+  broker:
+    image: apache/rocketmq:5.2.0
+    container_name: rmqbroker
+    ports:
+    - 10909:10909
+    - 10911:10911
+    - 10912:10912
+    environment:
+    - NAMESRV_ADDR=rmqnamesrv:9876
+    depends_on:
+    - namesrv
+    networks:
+    - rocketmq
+    volumes:
+    - "./conf/broker.conf:/home/rocketmq/rocketmq-5.2.0/conf/broker.conf"
+    command: sh mqbroker -n namesrv:9876 --enable-proxy autoCreateTopicEnable=true
+      -c /home/rocketmq/rocketmq-5.2.0/conf/broker.conf
+  proxy:
+    image: apache/rocketmq:5.2.0
+    container_name: rmqproxy
+    networks:
+    - rocketmq
+    depends_on:
+    - broker
+    - namesrv
+    ports:
+    - 8080:8080
+    - 8081:8081
+    restart: on-failure
+    environment:
+    - NAMESRV_ADDR=rmqnamesrv:9876
+    command: sh mqproxy
+networks:
+  rocketmq:
+    driver: bridge

@@ -1,0 +1,15 @@
+---
+version: '2.1'
+services:
+  mysql:
+    image: registry.cn-qingdao.aliyuncs.com/dataease/mysql:5.7.39
+    container_name: dataeaseMysql
+    restart: unless-stopped
+    env_file:
+    - dataease/mysql/conf/mysql.env
+    ports:
+    - 3234:3306
+    volumes:
+    - "/C/Users/docker-conf/dataease/mysql/my.cnf:/etc/mysql/conf.d/my.cnf"
+    - "./dataease/mysql/bin/mysql:/docker-entrypoint-initdb.d/"
+    - "./dataease/mysql/data/mysql:/var/lib/mysql"

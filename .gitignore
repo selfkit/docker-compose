@@ -1,0 +1,106 @@
+# Maven
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# Eclipse
+.settings/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+# Log file
+*.log
+log/
+
+# out
+**/out/
+
+# Mac
+.DS_Store
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# others
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar
+*.tar.gz
+*.pid
+*.orig
+temp/
+
+### VS Code ###
+.vscode/
+/mvnw
+/mvnw.cmd
+/.mvn/
+/logs/
+/src/main/resources/script/logs/pdap/
+**/node-red-data/
+**/prometheus_data/
+/windows/elasticsearch/data/
+/windows/elasticsearch/logs/
+/windows/dataease/mysql/data/
+/windows/cloud/mysql/data/
+/windows/cloud/mysql/logs/
+/windows/cloud/redis/data/
+/windows/cloud/nacos/standalone-logs/
+/windows/cloud/elasticsearch/data/
+/windows/cloud/elasticsearch/logs/
+/windows/cloud/rocketmq/service/logs/
+/windows/cloud/rocketmq/broker/store/
+/windows/cloud/rocketmq/broker/logs/
+/windows/nacos/standalone-logs/
+/funasr/funasr-runtime-resources/
+/2024framework/mysql/data/
+/2024framework/zookeeper/data/
+/2024framework/zookeeper/datalog/
+/Windows/funasr-runtime-resources/
+/2024framework/apollo/portal/
+/2024framework/apollo/service/
+/2024framework/apollo/client/
+/nginx/manager/data/database.sqlite
+/nginx/manager/data/keys.json
+/2024framework/nacos/standalone-logs/
+/nginx/manager/data/nginx/default_host/site.conf
+/nginx/certd/
+/nginx/ui/
+/doris/data/
+/FastGPT/pg/
+/FastGPT/oneapi/
+/FastGPT/mysql/
+/FastGPT/mongo/
+/gitness/data/
+/jupyter/notebooks/
+/omniscient/data/
+/teamcity/data/
+/teamcity/logs/
+/nginx/openresty/
+/milvus/volumes/
+/iotdb/iotdb/

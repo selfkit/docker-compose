@@ -1,0 +1,18 @@
+---
+version: '3.7'
+services:
+  node-red:
+    image: nodered/node-red:latest
+    container_name: nodeRed
+    environment:
+    - TZ=Asia/Shanghai
+    ports:
+    - 1880:1880
+    - 1883:1883
+    - 10502:10502
+    networks:
+    - node-red-net
+    volumes:
+    - "./node-red-data:/data"
+networks:
+  node-red-net: 

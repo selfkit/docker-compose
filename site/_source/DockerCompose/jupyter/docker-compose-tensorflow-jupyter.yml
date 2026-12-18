@@ -1,0 +1,23 @@
+---
+version: '3'
+services:
+  jupyter:
+    image: jupyter/tensorflow-notebook:latest
+    container_name: jupyter
+    restart: unless-stopped
+    privileged: true
+    ports:
+    - "${WEB_PORT:-8888}:8888"
+    - "${TEMP_PORT:-8084}:8084"
+    volumes:
+    - "./notebooks:/home/jovyan"
+    environment:
+    - NB_UID=1000
+    - NB_GID=100
+    - CHOWN_HOME=yes
+    - LANG=en_US.UTF-8
+    - LANGUAGE=en_US.UTF-8
+    - LC_ALL=en_US.UTF-8
+    - CHOWN_HOME_OPTS='-R'
+    - JUPYTER_ENABLE_LAB=yes
+    - JUPYTER_TOKEN=REPLACE_ME

@@ -1,0 +1,11 @@
+title: Compose Dock
+lang: zh-CN
+baseurl: ""
+encoding: utf-8
+exclude:
+  - _source
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - test

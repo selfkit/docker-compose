@@ -1,0 +1,271 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Compose Dock · 配置仓库</title>
+<style>
+*{box-sizing:border-box}body{--bg:white;--soft:#f7f9fc;--line:#e3e8f0;--ink:#19263e;--sub:#65738b;--blue:#235de4;--tint:#e9f0ff;margin:0;color:var(--ink);background:var(--bg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+body.dark{color-scheme:dark;--bg:#162032;--soft:#101929;--line:#303e55;--ink:#eef4ff;--sub:#a8b8ce;--blue:#89b2ff;--tint:#273c60}
+button,input,textarea,select{color:inherit;font:inherit;background:none}button,a,summary{cursor:pointer}button,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:7px;padding:7px 10px;text-decoration:none;color:inherit;white-space:nowrap}button:hover,a:hover,button.on{color:var(--blue);background:var(--tint)}svg{flex:none;vertical-align:middle}.row,header,nav,.tools,.tabs{display:flex;align-items:center;gap:9px}.sp{flex:1}small,.muted,footer{color:var(--sub);font-size:12px}.blue,summary:hover{color:var(--blue)}.main,.main:hover{background:#2862ec;color:white}.main:hover{filter:brightness(1.1)}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:19px}h3{font-size:15px}header{height:66px;border-bottom:1px solid var(--line);padding:0 22px;gap:15px}.brand{font-size:19px;font-weight:750;letter-spacing:-.7px;min-width:203px;gap:11px}nav{height:100%;gap:18px}nav button{height:100%;border-radius:0;font-weight:550;padding:0 6px}nav .on{box-shadow:inset 0 -3px var(--blue);background:none}.search{width:clamp(180px,22vw,420px);background:var(--soft);color:var(--sub);border:1px solid var(--line);font-size:13px}kbd{border:1px solid var(--line);padding:0 5px;border-radius:4px;background:var(--bg)}
+#app{display:grid;height:calc(100dvh - 66px);grid-template-columns:240px minmax(0,1fr) clamp(320px,25vw,440px)}#app.closed{grid-template-columns:240px minmax(0,1fr)}#app.closed aside,.mobile{display:none}#app.full{grid-template-columns:240px minmax(0,1fr)}.full main{display:none}.full aside{padding-inline:max(24px,calc((100% - 830px)/2));border:0}
+#side,aside{background:var(--soft);padding:20px 14px;border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}#side button{width:100%;justify-content:flex-start;gap:11px;padding:9px 12px;margin:1px 0}#side button.on{font-weight:600}#side summary{padding:9px 10px;font-size:13px;color:var(--sub);font-weight:550}#side details button{padding-left:24px}#side details{margin-bottom:6px}hr{border:none;border-top:1px solid var(--line);margin:15px 0;width:100%}footer{padding:14px 10px 0;border-top:1px solid var(--line);margin-top:30px}#side .mark,.mark{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:6px;color:white;font:700 12px monospace;flex:none}.redis{background:none!important;color:#ed4545!important}.redis svg{width:100%;height:100%}
+main{overflow:auto;padding:23px clamp(20px,2.2vw,46px) 40px}.crumb{color:var(--sub);font-size:13px;gap:12px}.title{margin:21px 0 9px;gap:12px}.title .mark{height:34px;width:34px;font-size:19px}.pill{font-size:12px;color:var(--blue);background:var(--tint);padding:3px 9px;border-radius:6px}.desc{color:var(--sub);font-size:14px}.tabs{margin:18px 0 20px;border-bottom:1px solid var(--line);gap:24px;overflow:auto}.tabs button{border-radius:0;padding:10px 1px;color:var(--sub)}.tabs button.on{color:var(--blue);box-shadow:inset 0 -2px var(--blue);background:none;font-weight:600}
+.editor{background:#111d32;color:#dbe6ff;border-radius:12px;overflow:hidden}.tools{padding:9px 13px;background:#1e2b43;color:#e0e9fa;font-size:12px;flex-wrap:wrap;gap:3px}.tools button,.tools a{padding:5px 7px}.tools button:hover,.tools a:hover{background:#334361;color:white}.tools svg{width:15px}.filename{margin-left:5px;font:13px monospace;overflow-wrap:anywhere}.tools b{color:#7bb3ff;font:700 16px monospace;margin-right:7px}
+pre,.edit{font:14px/1.8 Menlo,Consolas,monospace;overflow:auto;white-space:pre;margin:0;padding:18px 20px;max-height:60vh}pre i{display:inline-block;width:33px;color:#7287a5;user-select:none;font-style:normal}pre b{color:#89bcff;font-weight:400}pre span{color:#9ee6c4}.edit{display:block;width:100%;border:0;resize:vertical;color:white}.status{margin:9px 0 21px}.box,.note,article{border:1px solid var(--line);border-radius:10px;padding:16px;margin:13px 0}.box code{display:block;overflow:auto;white-space:nowrap;padding:11px;background:var(--soft);border-radius:6px;margin-top:8px;font-size:13px}.note,article{line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}article{margin:25px 0;padding:23px;font-size:15px}.plus{color:#92ecc4}.minus{color:#ffada7}
+aside{border:0;border-left:1px solid var(--line);padding:19px;overflow:hidden}#thread{flex:1;overflow:auto;padding:6px 1px}.assistant{color:white;background:linear-gradient(135deg,#357bff,#7953ea);display:inline-grid;place-items:center;border-radius:8px;width:30px;height:30px}.assistant svg{width:20px;height:20px}.refs{margin:14px 0 6px;border-top:1px solid var(--line);padding-top:16px}.chip{font:12px monospace;max-width:100%;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--line);background:var(--bg);margin:5px 4px 0 0}.intro{margin:24px 0 14px}.suggest{background:var(--bg);border:1px solid var(--line);width:100%;justify-content:flex-start;font-size:13px;margin:5px 0;padding:11px;text-align:left;white-space:normal}.suggest svg{color:var(--blue)}.compose{background:var(--bg);border:1px solid var(--line);padding:11px;border-radius:13px;box-shadow:0 3px 12px #14295108}.compose:focus-within{border-color:var(--blue)}.compose textarea{border:0;padding:3px;outline:0;resize:none}.bubble{padding:11px;background:var(--tint);border-radius:10px;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}.answer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.answer pre{font-size:12px;padding:10px}.compact{padding:5px}.under{text-align:center;margin-top:9px}
+dialog{color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:16px;width:min(570px,94%);padding:22px;max-height:90dvh}dialog::backdrop{background:#101c3859}input,textarea,select{padding:9px;border-radius:7px;border:1px solid var(--line);width:100%;background:var(--bg)}input[type=checkbox]{width:auto}dialog label,dialog p,dialog select{display:block;margin:11px 0}dialog label input{margin-top:4px}dialog .note{font-size:13px;padding:10px}#hits button,.link{width:100%;justify-content:flex-start;text-align:left;white-space:normal;padding:12px 6px}#hits{max-height:55vh;overflow:auto}#hits small{display:block;overflow-wrap:anywhere}
+@media(max-width:1080px){#app,#app.closed,#app.full{grid-template-columns:207px minmax(0,1fr)}#app:not(.full) aside{position:fixed;right:0;bottom:0;top:66px;width:min(400px,100%);box-shadow:-10px 0 30px #12244818;z-index:3}.brand{min-width:auto}.search{width:auto}.search span,.search kbd{display:none}header{gap:8px;padding:0 13px}nav{gap:8px}}
+@media(max-width:780px){#app,#app.closed,#app.full{display:block}main,aside{height:100%}#side{display:none}#app.show #side{display:flex;position:fixed;inset:66px auto 0 0;width:270px;z-index:5;box-shadow:10px 0 30px #10204022}.mobile{display:inline-flex}.brand,.hideSmall,nav svg,#gear svg{display:none}header{gap:1px;padding:0 5px}header button,nav button{font-size:12px;padding:6px}nav{gap:1px}main{padding:14px}.tabs{gap:17px}.tabs button{font-size:13px}.title{flex-wrap:wrap}.title h1{font-size:21px}.filename{width:100%}pre{font-size:12px;padding:12px}pre i{width:23px}.crumb{gap:5px;font-size:12px}.tools{padding:9px}.row{gap:6px}#app.full aside{padding:14px}dialog{padding:15px}}
+</style>
+<header><button class="mobile" onclick="$('app').classList.toggle('show')">☰</button><div class="row brand"><svg width="31" height="34" viewBox="0 0 32 34"><path fill="#265fed" d="M1 8 16 0 31 8 16 16ZM1 12l15 8 15-8v6l-15 8-15-8Zm0 10 15 8 15-8v5l-15 7L1 27Z"/></svg>Compose Dock</div><nav id="nav"></nav><span class="sp"></span><button class="search" onclick="searchBox()" id="searchBtn"></button><button class="hideSmall" id="theme" title="切换明暗主题" onclick="document.body.classList.toggle('dark')"></button><button id="gear" onclick="settings()">API 设置</button></header>
+<div id="app"><section id="side"></section><main id="view"></main><aside>
+<div class="row"><span class="assistant" id="spark"></span><h3>AI 助手</h3><span class="pill">演示</span><span class="sp"></span><button class="compact" onclick="resetChat()" title="新对话">＋</button><button class="compact" title="关闭助手" onclick="closeAI()">✕</button></div>
+<div id="refs" class="refs"></div><div id="thread"></div>
+<div class="compose"><textarea id="question" rows="3" placeholder="输入问题、粘贴报错或描述配置需求…"></textarea><div class="row"><button class="compact" onclick="pickRefs()">＋ 引用资料</button><span class="sp"></span><button id="send" class="main" onclick="send()">发送 ↑</button></div></div><small class="under" id="modelInfo">离线演示 · 不发送网络请求</small>
+</aside></div><dialog id="modal"></dialog>
+<script>
+const $=s=>document.getElementById(s),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const m=$("modal")
+const icons={search:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',gear:'M3 6h6m4 0h8M3 18h10m4 0h4M9 4v4h4V4zM13 16v4h4v-4z',star:'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z',ai:'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6M16 5h6',copy:'M9 9h12v12H9zM15 6V3H3v12h3',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',cube:'M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10'}
+function icon(k,fill='none'){return '<svg width="18" height="18" viewBox="0 0 24 24" fill="'+fill+'" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
+const types=['全部','Compose','应用配置','安装教程','配置规则','故障排查']
+const data=[
+['Redis 单机',1,'redis/docker-compose-redis.yml','默认宿主机端口 6378，容器端口 6379。启动前需准备 conf/redis.conf。','#e54a50',`services:
+  redis:
+    image: redis:6.2.6
+    container_name: redis
+    restart: unless-stopped
+    command: redis-server /etc/redis/redis.conf
+    ports:
+      - \${REDIS_PORT:-6378}:6379
+    volumes:
+      - ./data:/data
+      - ./logs:/logs
+      - ./conf/redis.conf:/etc/redis/redis.conf`],
+['Redis 集群',1,'redis/docker-compose-redis-cluster.yml','节点 1 的服务与集群通信端口。','#e54a50',`services:
+  redis-node-1:
+    image: redis:6.2.6
+    ports:
+      - "6000:6000"
+      - "16000:16000"`],
+['MySQL 8.0',1,'mysql/docker-compose-mysql.yml','默认从宿主机 3316 访问容器的 3306 端口。','#1379af',`services:
+  mysql:
+    image: mysql:8.0.26
+    ports:
+      - \${MYSQL_PORT:-3316}:3306
+    volumes:
+      - ./data:/var/lib/mysql
+      - ./conf:/etc/mysql/conf.d`],
+['Nginx · OpenResty',1,'nginx/docker-compose-nginx.yml','HTTP 和 HTTPS 端口映射及站点配置目录。','#139964',`services:
+  openresty:
+    image: openresty/openresty:1.25.3.2-alpine
+    volumes:
+      - "./conf/:/etc/nginx/conf.d/"
+    ports:
+      - "80:80"
+      - "443:443"`],
+['SQL Server 2022',1,'mssql/docer-compse-mssql.yaml','通过 services 识别，即使文件名不规范也能找到。','#7859ce',`services:
+  sqlserver:
+    image: "mcr.microsoft.com/mssql/server:2022-latest"
+    ports:
+      - "1433:1433"`],
+['Elasticsearch',2,'elasticsearch/config/elasticsearch.yml','应用内部配置，不能直接用作 Compose 文件。','#008994',`cluster.name: "docker-cluster"
+network.host: 0.0.0.0
+http.port: 9200`],
+['安装 Docker 引擎',3,'Docker/基础/02-Docker安装与卸载.md','CentOS 7.6 历史笔记 · 请按当前系统版本核对官方步骤。','#316aea',`原文从配置 yum 源开始。安装后可用 docker version 查看客户端与服务端信息。\n\n如果出现 Cannot download repomd.xml，请查看「安装源元数据下载失败」。`],
+['端口与数据卷映射',4,'Docker/基础/18-docker-compose.md','用 Portainer 示例读懂 ports 和 volumes。','#316aea',`ports 中的 "9000:9000" 左侧为宿主机端口，右侧为容器端口。\n\nvolumes 中的 "./portainer/data:/data" 将项目下的本地目录挂载到容器的 /data。\n\n对应 Redis 单机示例，默认从宿主机 6378 访问容器 6379。`],
+['容器日志占满磁盘',5,'Docker/docker容器日志占用磁盘空间过大问题/docker容器日志占用磁盘空间过大问题.md','排查 json-file 日志过大，限制单文件大小和保留数量。','#df8125',`先核对日志驱动和 Docker 数据目录。原文在默认 Linux 路径下检查磁盘占用量。\n\ndu -d1 -h /var/lib/docker/containers | sort -h\n\n示例设置 max-size 为 100m，max-file 为 3。修改默认日志选项后，已有容器需重建才会采用新设置。`],
+['安装源元数据下载失败',5,'README.md#错误处理','Cannot download repomd.xml · All mirrors were tried','#df8125',`检查报错中的仓库名是否为 docker-ce-stable，核对系统版本、网络与仓库地址。\n\n原笔记提及禁用该源。这会影响从该源安装 Docker，不能据此判断下载已经恢复。`]]
+async function copyText(b){let pre=b.closest('.editor,.box').querySelector('pre').cloneNode(true);pre.querySelectorAll('i').forEach(n=>n.remove());try{await navigator.clipboard.writeText(pre.textContent);b.textContent='已复制'}catch{b.textContent='请手动选择复制'}}
+function openBox(title,html){clearInterval(timer);m.innerHTML='<div class="row"><h2>'+title+'</h2><span class="sp"></span><button onclick="m.close()" aria-label="关闭">✕</button></div>'+html;if(!m.open)m.showModal();m.scrollTop=0}
+const protocols={
+  openai:{label:'OpenAI · Chat Completions',url:'https://api.openai.com/v1/chat/completions',model:'demo-openai'},
+  claude:{label:'Claude · Messages',url:'https://api.anthropic.com/v1/messages',model:'demo-claude'}
+}
+let config, timer
+function settings(){
+openBox('API 设置',`<p class="note">离线原型 · 仅填写模拟 Key。问答、YAML 生成和连接测试均使用流式输出。</p>
+<form id="apiForm" novalidate autocomplete="off">
+<label>接口协议<select id="protocol" onchange="preset()"><option value="openai">OpenAI · Chat Completions</option><option value="claude">Claude · Messages</option></select></label>
+<label>完整请求地址<input id="endpoint" type="url" required pattern="https://.+" oninput="$('key').value='';$('withKey').checked=false;preview()"></label>
+<label>完整模型 ID<input id="model" required oninput="preview()" placeholder="填写服务商提供的完整 model 值"></label>
+<label>API Key<input type="password" required id="key" autocomplete="off" placeholder="只填模拟 Key，无需 Bearer 前缀"></label>
+<section class="note" style="margin:14px 0">
+<div class="row" style="flex-wrap:wrap"><b>本地备份</b><span class="sp"></span>
+<input hidden type="file" id="backupFile" accept=".json,application/json" onchange="importConfig(this)">
+<button type="button" onclick="$('backupFile').click()">导入 JSON</button>
+<button type="button" class="main" onclick="exportConfig()">导出 JSON</button></div>
+<label style="margin:6px 0 0"><input id="withKey" type="checkbox"> 包含 API Key（明文，请勿分享或提交到仓库）</label>
+<div id="backupStatus" role="status" class="muted">导出当前表单。导入仅回填，不联网、不自动保存。</div></section>
+<details><summary>请求预览 · POST / SSE · stream: true</summary><pre class="note" id="payload"></pre></details>
+<p class="muted">地址直接使用，不拼接路径。切换协议或修改地址会清空 Key。刷新后配置失效。</p>
+<div class="row" style="flex-wrap:wrap"><button type="button" onclick="save()">清除配置</button><span class="sp"></span><button type="button" onclick="testStream()">模拟流式测试</button><button class="main">模拟保存</button></div>
+<div id="result"></div></form>`)
+$('protocol').value=config?.protocol||'openai'
+preset(config)
+$('apiForm').onsubmit=e=>{e.preventDefault();if(valid())save({protocol:$('protocol').value,url:$('endpoint').value.trim(),model:$('model').value.trim(),key:$('key').value.trim()})}
+}
+function checkBackup(c){
+if(c?.version!==1 || !['openai','claude'].includes(c.protocol))throw Error('不支持的配置版本或协议')
+checkEndpoint(c.url)
+if(typeof c.model!=='string'||!c.model.trim())throw Error('缺少模型 ID')
+if(c.key!==undefined&&(typeof c.key!=='string'||!c.key.trim()))throw Error('Key 为空或格式错误')
+}
+function checkEndpoint(url){
+if(typeof url!=='string'||!/^https:\/\//i.test(url)||!URL.canParse(url))throw Error('请填写完整 HTTPS 地址')
+const u=new URL(url)
+if(u.username||u.password||u.hash||u.search)throw Error('请求地址不能包含账号、密码、查询参数或片段')
+}
+function exportConfig(){
+const c={version:1,protocol:$('protocol').value,url:$('endpoint').value.trim(),model:$('model').value.trim()}
+if($('withKey').checked)c.key=$('key').value.trim()
+try{checkBackup(c)}catch(e){$('backupStatus').textContent=e.message;return}
+const a=document.createElement('a')
+a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:'application/json'}))
+a.download='compose-dock-'+c.protocol+(c.key?'-private':'')+'.json'
+a.click()
+setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+$('withKey').checked=false
+$('backupStatus').textContent=c.key?'已请求下载含明文 Key 的备份，请妥善保管。':'已请求下载配置，未包含 Key。'
+}
+async function importConfig(input){
+const file=input.files[0]
+if(!file)return
+input.value=''
+const status=$('backupStatus')
+try{
+const c=JSON.parse(await file.text())
+checkBackup(c)
+if(!status.isConnected)return
+$('protocol').value=c.protocol
+preset(c)
+$('withKey').checked=false
+status.textContent='已载入表单，'+(c.key?'包含 Key。':'请补填 Key。')+'核对请求地址后再保存。'
+}catch(e){status.textContent='导入失败，原配置未变。'+(e instanceof SyntaxError?'JSON 格式错误':e.message)}
+}
+function preset(c){
+$('withKey').checked=false
+let p=c||protocols[$('protocol').value]
+$('endpoint').value=p.url;$('model').value=p.model;$('key').value=p.key||''
+preview()
+}
+function valid(){
+$('endpoint').setCustomValidity('')
+try{checkEndpoint($('endpoint').value)}catch(e){$('endpoint').setCustomValidity(e.message)}
+for(let id of ['model','key'])$(id).setCustomValidity($(id).value.trim()?'':'请填写完整内容')
+return $('apiForm').reportValidity()
+}
+function preview(){
+clearInterval(timer);$('result').textContent=''
+let claude=$('protocol').value==='claude'
+let headers=claude?'x-api-key: ***\nanthropic-version: 2023-06-01':'Authorization: Bearer ***'
+let body={model:$('model').value.trim(),stream:true,messages:[{role:'user',content:'仅回复 OK'}]}
+if(claude)body.max_tokens=64
+$('payload').textContent='POST '+$('endpoint').value+'\nContent-Type: application/json\nAccept: text/event-stream\n'+headers+'\n\n'+JSON.stringify(body,null,2)
+}
+function save(c){config=c;$('gear').innerHTML=icon('gear')+(c?'已配置 · 演示':'API 设置');m.close();drawChat()}
+function testStream(){if(valid())streamDemo('OK',()=>{$('result').textContent='模拟完成 · OK（未连接服务）'})}
+function streamDemo(text,done){
+clearInterval(timer)
+let pos=0
+$('result').innerHTML='<div class="row"><small id="state">模拟流式输出中</small><button id="stop">停止生成</button></div><pre class="note" id="partial"></pre>'
+$('stop').onclick=()=>{clearInterval(timer);$('state').textContent='已停止 · 内容不完整';$('stop').remove();if($('run'))$('run').disabled=false}
+$('result').scrollIntoView({block:'nearest'})
+timer=setInterval(()=>{
+pos+=Math.max(1,Math.ceil(text.length/50))
+$('partial').textContent=text.slice(0,pos)
+if(pos>=text.length){clearInterval(timer);if($('run'))$('run').disabled=false;done()}
+},text.length<5?350:45)
+}
+m.addEventListener('close',()=>{if(m.open)return;clearInterval(timer);m.replaceChildren()})
+const draft=`services:
+  redis:
+    image: redis:6.2.6
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped`
+data.push(['Redis 配置',2,'redis/conf/redis.conf','单机版挂载到 /etc/redis/redis.conf，以下仅展示部分参数。','#ec4242','bind 0.0.0.0\nprotected-mode yes\nport 6379\nappendonly yes'],['Elasticsearch 单机',1,'elasticsearch/docker-compose-elasticsearch.yml','仓库通过环境变量设置参数，当前未挂载 elasticsearch.yml。','#008994','services:\n  elasticsearch:\n    image: elasticsearch:8.11.1\n    ports:\n      - ${ES_PORT:-9200}:9200'])
+Object.assign(icons,{clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',down:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',term:'M4 6l6 6-6 6m9 0h7',file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6m-6 4h4',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'})
+$('searchBtn').innerHTML=icon('search')+'<span>搜索配置、文档、报错</span><span class="sp"></span><kbd>⌘ K</kbd>'
+$('theme').innerHTML=icon('moon');$('gear').insertAdjacentHTML('afterbegin',icon('gear'));$('spark').innerHTML=icon('ai')
+let id=0,page=0,tab=0,editing=false,diff=false,refs=[0,10],stars=new Set(),recent=[0],changes={},chat=[],historyList=[],job,openAI=innerWidth>1080
+const groups=[['缓存',[0,1,10]],['数据库',[2,4]],['搜索引擎',[11,5]],['Web 服务',[3]]],docs=[['安装教程',[6]],['配置规则',[7]],['故障排查',[8,9]]],pages=['配置仓库','知识库','AI 工作台'],related=[[10,1,7],[0,7],[7],[7],[7],[11],[9],[0,2],[0],[6],[0],[5,7]]
+const name=i=>data[i][2].split('/').pop(),body=i=>changes[i]??data[i][5],isDoc=i=>data[i][1]>2
+function mark(i){return i===0||i===1?'<span class="mark redis"><svg viewBox="0 0 32 32"><path fill="#d4232a" d="M1 17h30v7l-15 7-15-7z"/><path fill="#ff534c" stroke="white" d="M1 20l15-7 15 7-15 7zM1 15l15-7 15 7-15 7zM1 10l15-7 15 7-15 7z"/><path fill="white" d="M8 10l5-2 5 2-5 2zM18 8l4-1 2 2-4 1z"/></svg></span>':isDoc(i)||data[i][1]===2?icon('file'):'<span class="mark" style="background:'+data[i][4]+'">'+data[i][0][0]+'</span>'}
+function go(i){id=i;tab=0;editing=diff=false;page=+isDoc(i);recent=[i,...recent.filter(x=>x!==i)];if(innerWidth<=1080)openAI=false;refs=[id,...([0,11].includes(i)?[related[i][0]]:[])];$('app').classList.remove('show');m.close();render();$('view').scrollTop=0}
+function switchPage(p){if(p===2){page=2;openAI=true;$('app').classList.remove('show');render()}else go(recent.find(i=>+isDoc(i)===p)??(p?6:0))}
+function layout(){$('app').classList.toggle('closed',!openAI&&page!==2);$('app').classList.toggle('full',page===2)}
+function closeAI(){openAI=false;if(page===2)page=+isDoc(id);render()}
+function item(i){return '<button class="'+(id===i?'on':'')+'" onclick="go('+i+')">'+mark(i)+data[i][0]+'<span class="sp"></span>'+(stars.has(i)?'★':'')+'</button>'}
+function collection(title,ids){openBox(title,ids.map(item).join('<br>')||'<p>还没有收藏，点击标题旁的星标即可添加。</p>')}
+function render(){
+layout()
+$('nav').innerHTML=pages.map((p,i)=>'<button class="'+(page===i?'on':'')+'" onclick="switchPage('+i+')">'+icon(['cube','book','ai'][i])+p+'</button>').join('')
+$('side').innerHTML=(page===2?'<button class="main" onclick="resetChat()">＋ 新对话</button><hr><small>本次浏览的对话</small>'+historyList.map((x,i)=>'<button style="white-space:normal;text-align:left" onclick="resume('+i+')">'+esc(x.q.slice(0,22))+'</button>').join('')+'<button onclick="historyList=[];resetChat()">清空历史</button>':`<button onclick="collection('我的收藏',[...stars])">${icon('star')}我的收藏<span class="sp"></span><small>${stars.size}</small></button><button onclick="collection('最近浏览',recent)">${icon('clock')}最近浏览</button><hr>`+(page?docs:groups).map(([g,ids])=>'<details open><summary>'+g+'</summary>'+ids.map(item).join('')+'</details>').join(''))+'<div class="sp"></div><footer>'+icon('layers')+'　docker-compose　·　样例</footer>'
+view();drawChat()
+}
+function view(){
+let [title,t,path,desc]=data[id],star=stars.has(id)
+let head=`<div class="row crumb">${icon(page===1?'book':'layers')} ${pages[+isDoc(id)]}　/　${(isDoc(id)?docs:groups).find(g=>g[1].includes(id))[0]}<span class="sp"></span><button class="blue" onclick="openAI=!openAI;layout();view()">${icon('ai')}${openAI?'收起助手':'AI 助手'}</button></div>
+<div class="row title">${mark(id)}<h1>${title}</h1><span class="pill">${types[t]}</span><span class="sp"></span><button title="收藏" onclick="stars.has(${id})?stars.delete(${id}):stars.add(${id});render()">${icon('star',star?'#ffbc36':'none')}</button></div><p class="desc">${desc}</p>`
+let link='<a class="blue" href="https://github.com/selfkit/docker-compose/blob/bf95b2e696ff3d850e4fa93f50a14911c5dee625/'+path+'" target="_blank" rel="noopener">查看原文 ↗</a>'
+if(isDoc(id)){$('view').innerHTML=head+'<article>'+esc(body(id))+'</article><div class="row">'+link+'<button onclick="ask(0)">问 AI</button></div><hr><h3>相关阅读</h3>'+links();return}
+let tabs=['配置文件','部署说明','常见问题','关联文件']
+head+='<div class="tabs">'+tabs.map((t,i)=>'<button onclick="tab='+i+';view()" class="'+(i===tab?'on':'')+'">'+t+'</button>').join('')+'</div>'
+let start=t===1?'docker compose -f '+name(id)+' up -d':'',cmd=start?`<section class="box"><div class="row"><h3>${icon('term')}　启动命令</h3><span class="sp"></span><button onclick="copyText(this)">${icon('copy')}复制</button></div><pre style="padding:0"><code>${start}</code></pre><small>在仓库 ${path.split('/')[0]}/ 目录使用完整原文件，先检查依赖和环境变量。</small></section>`:''
+let content=tab===3?'<h3>'+path+'</h3><p class="note">'+desc+'</p>'+links()+link:tab===2?'<article>'+['连接失败？检查 REDIS_PORT，宿主机默认使用 6378，容器内使用 6379。','节点无法通信？检查服务端口与集群通信端口是否均可达。','宿主机连接失败？检查 MYSQL_PORT，默认 3316。','站点未更新？检查 ./conf/ 挂载及配置加载状态。','无法访问 1433？先核对端口占用与容器日志。','修改配置没有生效？仓库示例使用环境变量，未挂载本文件。'][id]+'</article>':tab===1?'<article>'+desc+'\n\n'+(start?'请在原项目目录检查映射端口和挂载路径，再验证完整配置。\n\ndocker compose -f '+name(id)+' config -q':'应用配置需由对应服务加载，不能直接启动。')+'</article>'+cmd+link:codePanel()+cmd
+if(tab===2)content='<article>'+content.split('<article>')[1].replace('undefined',id===10?'配置未生效？核对 redis.conf 的挂载路径和启动参数。':'端口不通？核对 ES_PORT 和容器日志。')+'<button onclick="ask(2)">继续排查 →</button>'+links()
+$('view').innerHTML=head+content
+}
+function links(){return related[id].map(i=>'<button class="link" onclick="go('+i+')">'+mark(i)+data[i][0]+'<span class="sp"></span><small>'+types[data[i][1]]+'　→</small></button>').join('')}
+function lines(s){return esc(s).split('\n').map((l,i)=>'<i>'+(i+1)+'</i>'+l.replace(/^(\s*[\w.-]+:)(.*)$/,'<b>$1</b><span>$2</span>').replace(/^(\s*- )(.*)$/,'$1<span>$2</span>')).join('\n')}
+function compare(a,b){
+let old=a.split('\n'),fresh=b.split('\n'),out=[],i=0,j=0
+while(i<old.length||j<fresh.length){
+if(old[i]===fresh[j]){out.push('  '+esc(old[i++]));j++}
+else if(j===fresh.length||(i<old.length&&!fresh.includes(old[i],j)))out.push('<div class="minus">− '+esc(old[i++])+'</div>')
+else out.push('<div class="plus">+ '+esc(fresh[j++])+'</div>')
+}return out.map(l=>l.startsWith('<div')?l:'<div>'+l+'</div>').join('')
+}
+function download(s,n){return '<a download="'+n+'" href="data:text/plain;charset=utf-8,'+encodeURIComponent(s)+'">'+icon('down')+'下载</a>'}
+function codePanel(){
+let s=body(id),dirty=s!==data[id][5]
+return `<div class="editor"><div class="tools"><span class="filename"><b>{ }</b>${name(id)}</span><span class="sp"></span>${editing?'<button onclick="editing=false;view()">完成编辑</button>':diff?'':`<button onclick="editing=true;view();$('editing').focus()">${icon('edit')}编辑</button><button onclick="copyText(this)">${icon('copy')}复制</button>${download(s,'snippet-'+name(id))}`}</div>${editing?`<textarea id="editing" class="edit" spellcheck="false" rows="${Math.max(8,s.split('\n').length)}" oninput="changes[${id}]=this.value">${esc(s)}</textarea>`:'<pre>'+(diff?compare(data[id][5],s):lines(s))+'</pre>'}</div>
+<div class="row status"><small>${editing?'浏览器内编辑':dirty?'已修改 · 临时草稿':'仓库节选 · '+s.split('\n').length+' 行'}</small><span class="sp"></span>${dirty&&!editing?'<button onclick="diff=!diff;view()">'+(diff?'返回草稿':'对比原文')+'</button><button onclick="delete changes['+id+'];diff=false;view()">恢复原文</button>':''}</div>`
+}
+function searchBox(){openBox('全局搜索','<p><input type="search" id="query" placeholder="服务、端口、文档或报错…" oninput="results()"></p><div id="hits"></div>');results();$('query').focus()}
+function results(){
+let s=$('query').value.toLowerCase().trim(),rank=i=>[data[i][0],data[i][3],body(i)].findIndex(v=>v.toLowerCase().includes(s))
+let ids=data.map((d,i)=>i).filter(i=>(data[i].join(' ')+body(i)).toLowerCase().includes(s)).sort((a,b)=>(rank(a)<0?3:rank(a))-(rank(b)<0?3:rank(b)))
+$('hits').innerHTML=[false,true].map(doc=>{let list=ids.filter(i=>isDoc(i)===doc);return list.length?'<small>'+pages[+doc]+'</small>'+list.map(i=>'<button onclick="go('+i+')">'+mark(i)+'<div>'+data[i][0]+'<small>'+data[i][3]+'</small></div></button>').join(''):''}).join('')||'<p>未找到匹配资料</p>'
+$('hits').innerHTML+='<button class="blue" onclick="askSearch()">'+icon('ai')+'带到 AI 助手 →</button>'
+}
+function askSearch(){let s=$('query').value;m.close();openAI=true;layout();view();$('question').value=s;$('question').focus()}
+function pickRefs(){openBox('引用资料',data.map((d,i)=>'<label><input type="checkbox" '+(refs.includes(i)?'checked':'')+' onchange="this.checked?refs.push('+i+'):refs.splice(refs.indexOf('+i+'),1);drawRefs()"> '+d[0]+' · '+name(i)+'</label>').join('')+'<button class="main" onclick="m.close()">完成</button>')}
+function drawRefs(){$('refs').innerHTML='<small>当前引用　'+refs.length+'</small><br>'+refs.map((i,k)=>'<button class="chip" onclick="refs.splice('+k+',1);drawRefs()">'+icon('file')+name(i)+' ×</button>').join('')}
+function resetChat(){stopJob();chat=[];$('question').value='';render()}
+function resume(i){stopJob();chat=[historyList[i]];refs=[...chat[0].refs];$('app').classList.remove('show');drawChat()}
+function drawChat(){
+drawRefs()
+let t=$('thread')
+t.innerHTML=chat.map((x,i)=>'<div class="bubble">'+esc(x.q)+'</div><div class="answer">'+(x.yaml?'<div class="editor"><pre>'+esc(x.a)+'</pre></div>':esc(x.a))+'</div>'+(x.stopped?'<small>已停止 · 内容不完整</small>':x.done&&x.yaml?'<div class="row"><button onclick="review('+i+')">对比原文</button>'+download(x.a,'compose.yaml')+'</div><small>本机示例 · 未启用认证，未验证</small>':'')+'<div>'+x.refs.map(j=>'<button class="blue compact" onclick="go('+j+')">↗ '+data[j][0]+'</button>').join('')+'</div>').join('')||'<h3 class="intro">想处理什么问题？</h3>'+['解释当前配置','生成 Redis 单机 YAML','排查启动失败','修改 Redis 端口并对比'].map((v,i)=>'<button class="suggest" onclick="ask('+i+')">'+icon(['book','file','term','edit'][i])+v+'<span class="sp"></span>↗</button>').join('')
+if(chat.length)t.scrollTop=t.scrollHeight
+$('modelInfo').textContent=(config?config.model+' · ':'')+'离线演示 · 不发送网络请求'
+$('send').textContent=job?'停止':'发送 ↑'
+}
+function review(i){let x=chat[i];openBox('Redis 单机 · 草稿对比','<p>红色为移除，绿色为新增。示例省略原配置文件挂载。</p><div class="editor"><pre>'+compare(data[0][5],x.a)+'</pre></div><p><button class="main" onclick="changes[0]=chat['+i+'].a;go(0)">应用到临时草稿</button></p>')}
+function ask(n){if(job)return;openAI=true;layout();view();if(n===1||n===3)refs=[0,7];drawRefs();$('question').value=['解释当前引用的配置或笔记','生成 Redis 单机 YAML，仅绑定本机 6380','启动失败，应该先检查什么？','把 Redis 端口改为 6380 并对比'][n];send()}
+function stopJob(){if(!job)return;clearInterval(job);job=null;chat.at(-1).stopped=true;drawChat()}
+function send(){
+if(job)return stopJob()
+let q=$('question').value.trim();if(!q)return $('question').focus()
+$('question').value=''
+let yaml=/redis/i.test(q)&&/生成|修改|改为/.test(q)&&refs.includes(0)
+let a=yaml?draft:!refs.length?'未选择资料，请添加引用。':/启动失败/.test(q)?'先在完整项目目录检查 docker compose -f 文件名 config -q，再查看对应服务日志和端口占用。\n'+data[refs[0]][3]:/生成|修改/.test(q)?'离线原型仅提供 Redis 单机生成示例。请引用 Redis 单机并输入「生成 Redis 单机 YAML」。':refs.map(i=>data[i][0]+' · '+data[i][3]).join('\n\n')
+let x={q,a:'',refs:[...refs],yaml};chat.push(x)
+job=setInterval(()=>{x.a=a.slice(0,x.a.length+Math.ceil(a.length/45));if(x.a===a){clearInterval(job);job=null;x.done=true;historyList.unshift(x);if(page===2)render();else drawChat()}else drawChat()},36)
+drawChat()
+}
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!m.open)searchBox()}if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&e.target===$('question')&&!job){e.preventDefault();send()}if(e.target===$('query')&&e.key==='Enter'){e.preventDefault();$('hits').querySelector('button').click()}})
+render()
+</script></html>

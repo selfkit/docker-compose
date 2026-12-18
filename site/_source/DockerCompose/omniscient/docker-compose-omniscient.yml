@@ -1,0 +1,14 @@
+---
+services:
+  omniscient-gateway:
+    image: tannnn/omniscient-gateway:0.0.2
+    privileged: true
+    container_name: omniscient-gateway
+    restart: unless-stopped
+    ports:
+    - 3000:3000
+    volumes:
+    - "./data:/app/data"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8

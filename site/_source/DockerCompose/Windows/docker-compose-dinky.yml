@@ -1,0 +1,24 @@
+---
+version: '3.7'
+services:
+  dinkymysql:
+    image: dinkydocker/dinky-mysql-server:0.7.2
+    container_name: dinkymysql
+    restart: unless-stopped
+    ports:
+    - 7001:3306
+  dinky:
+    image: dinkydocker/dinky-standalone-server:0.7.2-flink16
+    container_name: dinky
+    restart: unless-stopped
+    environment:
+      MYSQL_ADDR: dinkymysql:3306
+    links:
+    - dinkymysql
+    volumes:
+    - "./dinkly/config:/opt/dinky/config"
+    - "./dinkly/plugins:/opt/dinky/plugins"
+    - "./dinkly/sql:/opt/dinky/sql"
+    ports:
+    - 6002:8888
+    - 6003:8081

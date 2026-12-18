@@ -1,0 +1,54 @@
+---
+services:
+  vllm-service:
+    image: vllm/vllm-openai:v0.10.1.1
+    container_name: qwen3_embedding
+    restart: always
+    runtime: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            device_ids:
+            - '3'
+            capabilities:
+            - gpu
+    ports:
+    - 7300:8000
+    - 7301:8001
+    volumes:
+    - "./models/Qwen3-Embedding-8B:/models/Qwen3-Embedding-8B"
+    environment:
+    - MODEL=/models/Qwen3-Embedding-8B
+    - TRUST_REMOTE_CODE=true
+    - VLLM_USE_FLASH_ATTN=1
+    - GPU_MEMORY_UTILIZATION=0.8
+    command:
+    - "--model"
+    - "/models/Qwen3-Embedding-8B"
+    - "--task"
+    - embed
+    - "--served-model-name"
+    - qwen3-emb
+    - "--hf_overrides"
+    - '{"is_matryoshka": true}'
+    - "--host"
+    - 0.0.0.0
+    - "--port"
+    - '8000'
+    - "--dtype"
+    - auto
+    - "--max-model-len"
+    - '40960'
+    - "--max-num-batched-tokens"
+    - '40960'
+    - "--max-num-seqs"
+    - '4'
+    - "--block-size"
+    - '32'
+    - "--gpu-memory-utilization"
+    - '0.8'
+    - "--enable-auto-tool-choice"
+    - "--tool-call-parser"
+    - hermes

@@ -1,0 +1,13 @@
+---
+version: '3.7'
+services:
+  node-red:
+    image: canal/canal-server:latest
+    container_name: canal
+    env_file:
+    - canal.env
+    ports:
+    - 11110:11110
+    - 11111:11111
+    - 11112:11112
+    - 9100:9100

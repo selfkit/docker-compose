@@ -1,0 +1,80 @@
+name: Compose Dock Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified demo to GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-dock-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check deployment branch
+        if: ${{ inputs.publish && github.ref_name != github.event.repository.default_branch }}
+        run: |
+          echo "::error::Publishing is only allowed from the default branch." >&2
+          exit 1
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Read GitHub Pages configuration
+        if: ${{ inputs.publish }}
+        id: pages
+        uses: actions/configure-pages@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          working-directory: site
+          bundler-cache: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Test the offline demo
+        run: node --test tools/site/mock-stream.test.cjs
+      - name: Build the isolated Jekyll site
+        working-directory: site
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          baseurl="$PAGES_BASE_PATH"
+          if [ "$PUBLISH" != true ]; then
+            owner="${GITHUB_REPOSITORY%/*}"
+            repo="${GITHUB_REPOSITORY#*/}"
+            if [ "${repo,,}" != "${owner,,}.github.io" ]; then baseurl="/$repo"; fi
+          fi
+          bundle exec jekyll build --baseurl "$baseurl" --destination "$RUNNER_TEMP/compose-dock-pages"
+      - name: Check exactly what will be public
+        run: python3 tools/site/check-pages-output.py "$RUNNER_TEMP/compose-dock-pages"
+      - name: Upload only verified site output
+        if: ${{ inputs.publish }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/compose-dock-pages
+
+  deploy:
+    if: ${{ inputs.publish && github.ref_name == github.event.repository.default_branch }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

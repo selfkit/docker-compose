@@ -1,0 +1,24 @@
+---
+services:
+  mysql:
+    image: mysql:8.0.26
+    privileged: true
+    container_name: mysql
+    restart: unless-stopped
+    command: "--default-authentication-plugin=mysql_native_password"
+    ports:
+    - "${MYSQL_PORT:-3316}:3306"
+    volumes:
+    - "./logs:/var/log/mysql"
+    - "./data:/var/lib/mysql"
+    - "./conf:/etc/mysql/conf.d"
+    - "./mysql-files:/var/lib/mysql-files"
+    - "./init:/docker-entrypoint-initdb.d/"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      MYSQL_ROOT_PASSWORD: REPLACE_ME
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'no'
+      MYSQL_DATABASE: test
+      MYSQL_USER: tan
+      MYSQL_PASSWORD: REPLACE_ME

@@ -1,0 +1,15 @@
+---
+version: '3'
+services:
+  logstash:
+    image: logstash:7.16.2
+    container_name: logstash
+    privileged: true
+    volumes:
+    - "./logstash/settings/:/usr/share/logstash/config/"
+    - "./logstash/jar:/usr/share/jar"
+    - "./logstash/station_parameter:/usr/share/station_parameter"
+    - "./logstash/template:/usr/share/template"
+    - "./logstash/testconfig:/usr/share/myconfig"
+    ports:
+    - 4560:4560

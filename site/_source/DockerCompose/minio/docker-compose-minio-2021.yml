@@ -1,0 +1,26 @@
+---
+version: '3'
+services:
+  minio:
+    image: minio/minio:RELEASE.2021-11-24T23-19-33Z
+    container_name: minio
+    privileged: true
+    restart: unless-stopped
+    volumes:
+    - "./2021/data:/data"
+    - "./2021/minio:/minio"
+    - "./2021/config:/root/.minio"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+      MINIO_ACCESS_KEY: REPLACE_ME
+      MINIO_SECRET_KEY: REPLACE_ME
+    command: server /data --address :9000 --console-address ":9100"
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    ports:
+    - 9100:9100
+    - 9000:9000

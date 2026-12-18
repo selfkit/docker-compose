@@ -1,0 +1,14 @@
+---
+services:
+  openresty-manager:
+    image: uusec/openresty-manager:latest
+    container_name: openresty-manager
+    restart: always
+    volumes:
+    - "./openresty/om_acme:/opt/om/acme"
+    - "./openresty/om_data:/opt/om/data"
+    - "./openresty/om_conf:/opt/om/nginx/conf"
+    ports:
+    - 34567:34567
+    - 180:80
+    - 1443:443

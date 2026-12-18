@@ -1,0 +1,112 @@
+---
+version: '3'
+services:
+  cloud_elasticsearch:
+    image: elasticsearch:7.16.2
+    container_name: cloud_elasticsearch
+    restart: unless-stopped
+    privileged: true
+    volumes:
+    - "./cloud/elasticsearch/data:/usr/share/elasticsearch/data"
+    - "./cloud/elasticsearch/logs:/usr/share/elasticsearch/logs"
+    - "./cloud/elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml"
+    - "./cloud/elasticsearch/plugins:/usr/share/elasticsearch/plugins"
+    - "./cloud/elasticsearch/config/jvm.options:/usr/share/elasticsearch/config/jvm.options"
+    env_file:
+    - "./cloud/env/elasticsearch.env"
+    ports:
+    - 9201:9200
+    - 9301:9300
+    networks:
+    - cloud
+  cloud_mysql:
+    image: mysql:8.0.26
+    privileged: true
+    container_name: cloud_mysql
+    restart: unless-stopped
+    command: "--default-authentication-plugin=mysql_native_password"
+    ports:
+    - 3316:3306
+    volumes:
+    - "./cloud/mysql/logs:/var/log/mysql"
+    - "./cloud/mysql/data:/var/lib/mysql"
+    - /C/Users/docker-conf/dataease/mysql/my.cnf:/etc/mysql/conf.d/my.cnf"
+    - "./cloud/mysql/mysql-files:/var/lib/mysql-files"
+    - "./cloud/mysql/init:/docker-entrypoint-initdb.d/"
+    env_file:
+    - "./cloud/env/mysql.env"
+    healthcheck:
+      test:
+      - CMD
+      - mysqladmin
+      - ping
+      - "-h"
+      - localhost
+      interval: 5s
+      timeout: 10s
+      retries: 10
+    networks:
+    - cloud
+  cloud_redis:
+    image: redis:6.0.8
+    container_name: cloud_redis
+    privileged: true
+    restart: unless-stopped
+    command: redis-server /etc/redis/redis.conf
+    ports:
+    - 6378:6379
+    env_file:
+    - "./cloud/env/redis.env"
+    volumes:
+    - "./cloud/redis/data:/data"
+    - "./cloud/redis/redis.conf:/etc/redis/redis.conf"
+    networks:
+    - cloud
+  cloud_nacos:
+    image: nacos/nacos-server:v2.2.3
+    container_name: cloud_nacos
+    restart: unless-stopped
+    env_file:
+    - "./cloud/env/nacos-standlone-mysql.env"
+    volumes:
+    - "./cloud/nacos/standalone-logs/:/home/nacos/logs"
+    ports:
+    - 8849:8848
+    - 9849:9848
+    - 9849:9849
+    - 9556:9555
+    depends_on:
+      cloud_mysql:
+        condition: service_healthy
+    networks:
+    - cloud
+  cloud_rmservice:
+    image: apacherocketmq/rocketmq:4.6.0
+    container_name: cloud_rmservice
+    ports:
+    - 9876:9876
+    volumes:
+    - "./cloud/rocketmq/service/logs:/home/rocketmq/logs"
+    command: sh mqnamesrv
+    networks:
+    - cloud
+  cloud_rmbroker:
+    image: apacherocketmq/rocketmq:4.6.0
+    container_name: cloud_rmbroker
+    links:
+    - cloud_rmservice
+    ports:
+    - 10909:10909
+    - 10911:10911
+    - 10912:10912
+    environment:
+    - NAMESRV_ADDR=cloud_rmservice:9876
+    volumes:
+    - "./cloud/rocketmq/broker/logs:/home/rocketmq/logs"
+    - "./cloud/rocketmq/broker/store:/home/rocketmq/store"
+    - "./cloud/rocketmq/broker/conf/broker.conf:/opt/rocketmq-4.6.0/conf/broker.conf"
+    command: sh mqbroker -n cloud_rmservice:9876 -c /opt/rocketmq-4.6.0/conf/broker.conf
+    networks:
+    - cloud
+networks:
+  cloud: 

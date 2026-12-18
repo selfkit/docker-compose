@@ -1,0 +1,20 @@
+---
+version: '3'
+services:
+  myjar:
+    image: tannnn/common-jar-image:0.0.3.2
+    container_name: myjar
+    privileged: true
+    restart: unless-stopped
+    volumes:
+    - "./logs:/app/logs"
+    - "./test-0.0.1.jar:/app/app.jar"
+    - "./lib:/app/lib"
+    - "./resources:/app/resources"
+    environment:
+      PARAMS: "--knife4j.enable=false --springdoc.swagger-ui.enabled=false --springdoc.api-docs.enabled=false"
+      JAVA_OPTS: "-Xms512m  -Xmx1024m -Xmn1024m -XX:+UseParallelGC -XX:+UseParallelOldGC"
+      JAVA_OPTS_ENCODING: " -Dfile.encoding=UTF-8 "
+      CONFIG_ENV: prod
+    ports:
+    - "${APP_PORT:-9009}:9009"

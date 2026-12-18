@@ -1,0 +1,16 @@
+---
+version: '3'
+services:
+  portainer:
+    image: 6053537/portainer-ce:latest
+    container_name: portainer
+    privileged: true
+    restart: unless-stopped
+    volumes:
+    - "/var/run/docker.sock:/var/run/docker.sock"
+    - "./portainer/portainer_data:/data"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+    ports:
+    - 8400:9000

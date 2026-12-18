@@ -1,0 +1,79 @@
+---
+version: '3.7'
+services:
+  jobmanager:
+    image: flink:1.16.1-scala_2.12-java11
+    container_name: jobmanager
+    restart: unless-stopped
+    privileged: true
+    command: jobmanager
+    volumes:
+    - "./lib:/opt/flink/lib"
+    - "./job/artifacts:/opt/flink/usrlib"
+    - "./ck:/opt/flink/ck"
+    - "./target:/opt/flink/target"
+    - "./sqlfile:/opt/flink/sqlfile"
+    - "./plugins:/opt/flink/plugins"
+    environment:
+    - |
+      FLINK_PROPERTIES=
+      jobmanager.rpc.address: jobmanager
+      parallelism.default: 2
+      state.backend: hashmap
+      state.checkpoints.dir: file:////opt/flink/ck
+      web.upload.dir: /opt/flink/target
+    ports:
+    - 6001:8081
+  taskmanager:
+    image: flink:1.16.1-scala_2.12-java11
+    container_name: taskmanager
+    restart: unless-stopped
+    privileged: true
+    depends_on:
+    - jobmanager
+    command: taskmanager
+    volumes:
+    - "./flink/job/artifacts:/opt/flink/usrlib"
+    - "./flink/sqlfile:/opt/flink/sqlfile"
+    - "./flink/plugins:/opt/flink/plugins"
+    - "./flink/lib:/opt/flink/lib"
+    environment:
+    - |
+      FLINK_PROPERTIES=
+      jobmanager.rpc.address: jobmanager
+      taskmanager.numberOfTaskSlots: 16
+      parallelism.default: 8
+  sql-client:
+    image: flink:1.16.1-scala_2.12-java11
+    command: bin/sql-client.sh
+    depends_on:
+    - jobmanager
+    environment:
+    - |
+      FLINK_PROPERTIES=
+      jobmanager.rpc.address: jobmanager
+      rest.address: jobmanager
+  dinkymysql:
+    image: dinkydocker/dinky-mysql-server:0.7.2
+    container_name: dinkymysql
+    restart: unless-stopped
+    ports:
+    - 7001:3306
+  dinky:
+    image: dinkydocker/dinky-standalone-server:0.7.2-flink16
+    container_name: dinky
+    restart: unless-stopped
+    depends_on:
+    - dinkymysql
+    - jobmanager
+    environment:
+      MYSQL_ADDR: dinkymysql:3306
+    links:
+    - dinkymysql
+    volumes:
+    - "./dinkly/config:/opt/dinky/config"
+    - "./dinkly/plugins:/opt/dinky/plugins"
+    - "./dinkly/sql:/opt/dinky/sql"
+    ports:
+    - 6002:8888
+    - 6003:8081

@@ -1,0 +1,18 @@
+---
+version: '2.0'
+services:
+  knife4j:
+    container_name: knife4j-desktop
+    restart: unless-stopped
+    privileged: true
+    image: xiaoymin/knife4j:v2.0.2
+    ports:
+    - 10000:10000
+    environment:
+    - knife4j.source=nacos
+    - knife4j.nacos.server=192.0.2.142:8848
+    - knife4j.nacos.username=nacos
+    - knife4j.nacos.password=REPLACE_ME
+    - knife4j.nacos.namespace=5fbc91c3-2f44-4be0-b1ab-40c24b0ba7dc
+    - knife4j.nacos.dataId=knife4j_config
+    - knife4j.nacos.group=DEFAULT_GROUP

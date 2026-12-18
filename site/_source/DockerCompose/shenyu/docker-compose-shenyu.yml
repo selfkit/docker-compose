@@ -1,0 +1,42 @@
+---
+services:
+  shenyu-bootstrap:
+    image: apache/shenyu-bootstrap:latest
+    container_name: shenyu-bootstrap
+    ports:
+    - 9195:9195
+    volumes:
+    - "./bootstrap/logs/:/opt/shenyu-bootstrap/logs"
+    - "./bootstrap/conf/:/opt/shenyu-bootstrap/conf"
+    depends_on:
+    - shenyu-admin
+    environment:
+    - shenyu.sync.websocket.urls=ws://shenyu-admin:9095/websocket
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - http://shenyu-bootstrap:9195/actuator/health
+      timeout: 2s
+      retries: 30
+  shenyu-admin:
+    image: apache/shenyu-admin:latest
+    container_name: shenyu-admin
+    volumes:
+    - "./admin/logs/:/opt/shenyu-admin/logs"
+    - "./admin/conf/:/opt/shenyu-admin/conf"
+    - "./admin/ext-lib/:/opt/shenyu-admin/ext-lib"
+    environment:
+    - DATABASE_URL=192.0.2.72:3306
+    - DATABASE_UNM=root
+    - DATABASE_PWD=REPLACE_ME
+    - CONFIG_ENV=mysql
+    - shenyu.httpPath=http://192.0.2.72:9095
+    ports:
+    - 9095:9095
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -q -O - http://shenyu-admin:9095/actuator/health | grep UP || exit 1
+      timeout: 2s
+      retries: 30

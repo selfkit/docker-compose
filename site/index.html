@@ -1,0 +1,11 @@
+---
+layout: default
+title: 配置仓库
+---
+<noscript>Compose Dock 需要 JavaScript 才能显示演示目录。</noscript>
+<header><button class="mobile" aria-label="切换目录" onclick="$('app').classList.toggle('show')">☰</button><div class="row brand"><svg width="31" height="34" viewBox="0 0 32 34"><path fill="#265fed" d="M1 8 16 0 31 8 16 16ZM1 12l15 8 15-8v6l-15 8-15-8Zm0 10 15 8 15-8v5l-15 7L1 27Z"/></svg>Compose Dock</div><nav id="nav"></nav><span class="sp"></span><button class="search" onclick="searchBox()" id="searchBtn" aria-label="全局搜索"></button><button class="hideSmall" id="theme" title="切换明暗主题" onclick="document.body.classList.toggle('dark')"></button><button id="gear" onclick="settings()">API 设置</button></header>
+<div id="app"><section id="side"></section><main id="view"></main><aside>
+<div class="row"><span class="assistant" id="spark"></span><h3>AI 助手</h3><span class="pill">演示</span><span class="sp"></span><button class="compact" onclick="resetChat()" title="新对话">＋</button><button class="compact" title="关闭助手" onclick="closeAI()">✕</button></div>
+<div id="refs" class="refs"></div><div id="thread"></div>
+<div class="compose"><textarea id="question" rows="3" aria-label="提问" placeholder="输入问题、粘贴报错或描述配置需求…"></textarea><div class="row"><button class="compact" onclick="pickRefs()">＋ 引用资料</button><span class="sp"></span><button id="send" class="main" onclick="send()">发送 ↑</button></div></div><small class="under" id="modelInfo">离线演示 · 不发送网络请求</small>
+</aside></div><dialog id="modal"></dialog>

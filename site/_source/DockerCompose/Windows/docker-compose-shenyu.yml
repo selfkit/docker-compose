@@ -1,0 +1,45 @@
+---
+version: '3'
+services:
+  shenyu-bootstrap:
+    image: apache/shenyu-bootstrap:2.6.0
+    container_name: shenyu-bootstrap
+    restart: unless-stopped
+    privileged: true
+    ports:
+    - 9195:9195
+    volumes:
+    - "./shenyu/bootstrap/logs/:/opt/shenyu-bootstrap/logs"
+    - "./shenyu/bootstrap/conf/:/opt/shenyu-bootstrap/conf"
+    depends_on:
+    - shenyu-admin
+    environment:
+    - shenyu.sync.websocket.urls=ws://shenyu-admin:9095/websocket
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - http://shenyu-bootstrap:9195/actuator/health
+      timeout: 2s
+      retries: 30
+  shenyu-admin:
+    image: apache/shenyu-admin:2.6.0
+    container_name: shenyu-admin
+    restart: unless-stopped
+    privileged: true
+    environment:
+      ADMIN_JVM: " -server -Xmx2g -Xms2g -Xmn1g -Xss328k -XX:+DisableExplicitGC  -XX:LargePageSizeInBytes=128m
+        \ -XX:+UseFastAccessorMethods -XX:+UseConcMarkSweepGC -XX:+CMSParallelRemarkEnabled
+        -XX:+UseCMSInitiatingOccupancyOnly  -XX:CMSInitiatingOccupancyFraction=70
+        -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8 "
+    volumes:
+    - "./shenyu/admin/logs/:/opt/shenyu-admin/logs"
+    - "./shenyu/admin/conf/:/opt/shenyu-admin/conf"
+    ports:
+    - 9095:9095
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -q -O - http://shenyu-admin:9095/actuator/health | grep UP || exit 1
+      timeout: 2s
+      retries: 30

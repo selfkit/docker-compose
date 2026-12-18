@@ -1,0 +1,24 @@
+---
+version: '3'
+services:
+  redis:
+    image: redis:6.2.6
+    container_name: redis
+    privileged: true
+    restart: unless-stopped
+    command: redis-server /etc/redis/redis.conf
+    ports:
+    - "${REDIS_PORT:-6378}:6379"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      ALLOW_EMPTY_PASSWORD: 'yes'
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    volumes:
+    - "./data:/data"
+    - "./logs:/logs"
+    - "./conf/redis.conf:/etc/redis/redis.conf"

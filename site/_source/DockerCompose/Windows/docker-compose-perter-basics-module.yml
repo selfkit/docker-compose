@@ -1,0 +1,120 @@
+---
+version: '3'
+services:
+  mysql:
+    image: mysql:8.0.26
+    privileged: true
+    container_name: mysql
+    restart: unless-stopped
+    command: "--default-authentication-plugin=mysql_native_password"
+    ports:
+    - 3316:3306
+    volumes:
+    - "./mysql/logs:/var/log/mysql"
+    - "./mysql/data:/var/lib/mysql"
+    - "./mysql/conf:/etc/mysql"
+    - "./mysql/mysql-files:/var/lib/mysql-files"
+    - "./mysql/init:/docker-entrypoint-initdb.d/"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      MYSQL_ROOT_PASSWORD: REPLACE_ME
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'no'
+      MYSQL_DATABASE: shenyu
+      MYSQL_USER: tan
+      MYSQL_PASSWORD: REPLACE_ME
+  redis:
+    image: redis:6.0.8
+    container_name: redis
+    privileged: true
+    restart: unless-stopped
+    command: redis-server /etc/redis/redis.conf
+    ports:
+    - 6378:6379
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+    volumes:
+    - "./redis/data:/data"
+    - "./redis/redis.conf:/etc/redis/redis.conf"
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    restart: unless-stopped
+    volumes:
+    - "./minio/data:/data"
+    - "./minio/minio:/minio"
+    - "./minio/config:/root/.minio"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+      MINIO_ACCESS_KEY: REPLACE_ME
+      MINIO_SECRET_KEY: REPLACE_ME
+    command: server /data --address :9000 --console-address ":9001"
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+    ports:
+    - 9100:9001
+    - 9000:9000
+  xxl-job-admin:
+    image: tannnn/xxl_job:2.4.0
+    container_name: xxl-job-admin
+    restart: unless-stopped
+    environment:
+      PARAMS: "--spring.datasource.url=jdbc:mysql://mysql:3306/xxl_job?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai&allowMultiQueries=true&useSSL=false
+        --spring.datasource.username=root --spring.datasource.password=REPLACE_ME
+        --server.servlet.context-path=/job --spring.mail.host=REPLACE_ME --spring.mail.port=REPLACE_ME
+        --spring.mail.username=REPLACE_ME --spring.mail.from=REPLACE_ME --spring.mail.password=REPLACE_ME
+        --xxl.job.accessToken=REPLACE_ME --msg.dd.ding-ding-robot[0].dingWebhookUrl=REPLACE_ME
+        --msg.dd.ding-ding-robot[0].dingSecret=REPLACE_ME"
+    ports:
+    - 8500:8080
+    depends_on:
+    - mysql
+  shenyu-admin:
+    image: tannnn/shenyu-admin:latest
+    container_name: shenyu-admin
+    restart: unless-stopped
+    volumes:
+    - "./shenyu-admin/logs/:/opt/shenyu-admin/logs"
+    - "./shenyu-admin/conf/:/opt/shenyu-admin/conf"
+    - "./shenyu-admin/ext-lib/:/opt/shenyu-admin/ext-lib"
+    ports:
+    - 8501:9095
+    command:
+    - /bin/sh -c "apk add -U alpine-conf && /sbin/setup-timezone -z Asia/Shanghai
+      && apk del alpine-conf"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -q -O - http://shenyu-admin:9095/actuator/health | grep UP || exit 1
+      timeout: 2s
+      retries: 30
+    environment:
+      TZ: Asia/Shanghai
+      db.url: jdbc:mysql://mysql:3306/shenyu?useUnicode=true&characterEncoding=UTF8&zeroDateTimeBehavior=convertToNull&allowMultiQueries=true&useSSL=false&serverTimezone=Asia/Chongqing&allowPublicKeyRetrieval=true
+      db.name: root
+      db.password: REPLACE_ME
+      db.driver: com.mysql.jdbc.Driver
+    depends_on:
+    - mysql
+  nacos:
+    image: nacos/nacos-server:v2.1.0
+    container_name: nacos-standalone-mysql
+    restart: unless-stopped
+    env_file:
+    - "./nacos/env/nacos-standlone-mysql.env"
+    volumes:
+    - "./nacos/standalone-logs/:/home/nacos/logs"
+    - "./nacos/init.d/custom.properties:/home/nacos/init.d/custom.properties"
+    ports:
+    - 8502:8848
+    - 9848:9848
+    - 9555:9555
+    depends_on:
+    - mysql
+    - shenyu-admin
+    - xxl-job-admin

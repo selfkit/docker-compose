@@ -1,0 +1,23 @@
+---
+version: '3'
+services:
+  tugraph:
+    image: tugraph/tugraph-runtime-centos7
+    container_name: tugraph
+    restart: unless-stopped
+    privileged: true
+    ports:
+    - 8000:8000
+    - 7070:7070
+    - 7687:7687
+    - 9090:9090
+    volumes:
+    - "./data/:/var/lib/lgraph/data"
+    - "./log/:/var/log/lgraph_log"
+    environment:
+      TZ: Asia/Shanghai
+      LANG: en_US.UTF-8
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
