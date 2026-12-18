@@ -1,4 +1,4 @@
-# Compose Dock · Docker 速查台
+# Compose Hub · Docker 速查台
 
 > **公开示例版**　仅保留站点、说明文档、Compose 和 Dockerfile 示例。SQL、环境文件、证书、密钥、运行数据和配套私有配置未随仓库提供。请先按实际环境补齐依赖和 `REPLACE_ME` 参数。文档中的目录树描述完整环境，公开示例不能直接部署。
 
@@ -99,7 +99,7 @@ bundle exec jekyll serve
 
 ## GitHub Pages
 
-确认仓库可以公开后，推送到 GitHub 远端（本仓库的 `github`，不是 Gitee 的 `origin`）。在 GitHub 仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**，然后到 **Actions → Compose Dock Pages → Run workflow**：
+确认仓库可以公开后，推送到 GitHub 远端（本仓库的 `github`，不是 Gitee 的 `origin`）。在 GitHub 仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**，然后到 **Actions → Compose Hub Pages → Run workflow**：
 
 - `publish` 默认关闭：只构建和验收，不部署。
 - 从默认分支运行并勾选 `publish`，才会发布站点。实际地址以工作流的部署输出为准。普通推送不会触发发布。
@@ -119,7 +119,7 @@ bundle exec jekyll serve
    | 根域名 `example.com` | `@` | A | 分别添加四条记录，每条填一个 IP，见下方 |
 
    根域名的四个 IPv4 地址为 `185.199.108.153`、`185.199.109.153`、`185.199.110.153`、`185.199.111.153`。子域名只需一条 CNAME，目标固定为 `selfkit.github.io`，不要附加 `/docker-compose`。
-3. 回到 Pages 设置，等待 DNS 检查通过。打开 [Actions](https://github.com/selfkit/docker-compose/actions) → **Compose Dock Pages → Run workflow**，选择默认分支，勾选 **publish** 并运行。工作流会读取 Pages 的站点路径并重新构建 Jekyll，无需手改 `baseurl` 或提交 `CNAME` 文件。
+3. 回到 Pages 设置，等待 DNS 检查通过。打开 [Actions](https://github.com/selfkit/docker-compose/actions) → **Compose Hub Pages → Run workflow**，选择默认分支，勾选 **publish** 并运行。工作流会读取 Pages 的站点路径并重新构建 Jekyll，无需手改 `baseurl` 或提交 `CNAME` 文件。
 4. 证书签发后，在 Pages 设置中勾选 **Enforce HTTPS**。打开 `https://dock.example.com/`，确认首页样式正常、左侧目录能打开文章。自定义域名直接从根路径访问。
 
 如果 DNS 检查未通过，运行 `dig +short dock.example.com CNAME`，预期返回 `selfkit.github.io.`。使用根域名时运行 `dig +short example.com A`，核对上面四个 IP。DNS 传播和 HTTPS 选项启用各可能需要最多 24 小时。详见 [GitHub Pages 自定义域名指南](https://docs.github.com/zh/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)。

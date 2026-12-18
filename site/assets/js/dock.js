@@ -50,7 +50,7 @@ if($('withKey').checked)c.key=$('key').value.trim()
 try{checkBackup(c)}catch(e){$('backupStatus').textContent=e.message;return}
 const a=document.createElement('a')
 a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:'application/json'}))
-a.download='compose-dock-'+c.protocol+(c.key?'-private':'')+'.json'
+a.download='compose-hub-'+c.protocol+(c.key?'-private':'')+'.json'
 a.click()
 setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 $('withKey').checked=false
@@ -111,7 +111,10 @@ const draft=`services:
     volumes:
       - ./data:/data
     restart: unless-stopped`
-Object.assign(icons,{clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',down:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',term:'M4 6l6 6-6 6m9 0h7',file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6m-6 4h4',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'})
+Object.assign(icons,{
+  folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  collapse:'M6 3l6 6 6-6M6 21l6-6 6 6',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',down:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',term:'M4 6l6 6-6 6m9 0h7',file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6m-6 4h4',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'})
 $('searchBtn').innerHTML=icon('search')+'<span>搜索配置、文档、报错</span><span class="sp"></span><kbd>⌘ K</kbd>'
 $('theme').innerHTML=icon('moon');$('gear').insertAdjacentHTML('afterbegin',icon('gear'));$('spark').innerHTML=icon('ai')
 const entries=catalog.entries, docs=catalog.docs
@@ -207,7 +210,9 @@ function sideTree(){
     return `<button aria-expanded="${entries[id].kind===k}" onclick="selectKind('${k}')">
       ${icon(k==='KnowledgeBase'?'book':k==='Dockerfile'?'cube':'layers')}${kinds[k]}<span class="sp"></span><small>${count}</small></button>`
   }).join('')
-  return `<div class="kinds">${buttons}</div><div class="tree">${groups.map(k=>
+  return `<div class="kinds">${buttons}</div>
+    <div class="tree-heading">资料目录<button title="全部折叠" aria-label="全部折叠" onclick="collapseGroups()">${icon('collapse')}</button></div>
+    <div class="tree">${groups.map(k=>
     `<div ${entries[id].kind===k?'':'hidden'}>${branch(navigation.dirs.get(k),k+'/')}</div>`).join('')}</div>`
 }
 function selectKind(kind){
@@ -220,22 +225,30 @@ function handbook(){
   if(byPath.has(path))go(byPath.get(path))
   else {openBox('分类手册',article(path));prepareArticles(m)}
 }
+function collapseGroups(){
+  for(const group of document.querySelectorAll('#side .tree>div:not([hidden]) details[open]'))group.open=false
+}
 function branch(node,prefix='',attachments=false){
+  function leaf(i,label){
+    const file=attachments?entries[id].files[i]:entries[i]
+    const name=file.path.split('/').pop()
+    const text=label??(file.kind==='DockerCompose'?name.replace(/^docker-compose-/,''):name)
+    return `<button title="${attr(file.path)}" class="leaf ${(attachments?selectedFile:id)===i?'on':''}"
+      onclick="${attachments?'previewFile':'go'}(${i})">${icon('file')}<span>${esc(text)}</span>${attachments?(file.example?'<small>示例</small>':''):(stars.has(i)?'★':'')}</button>`
+  }
   const groups=[...node.dirs].sort(([a],[b])=>a.localeCompare(b,'zh-CN',{numeric:true}))
-  let html=groups.map(([label,child])=>{
+  const html=groups.map(([label,child])=>{
     const path=prefix+label+'/'
+    if(!attachments&&prefix==='DockerCompose/'&&!child.dirs.size&&child.items.length===1){
+      return leaf(child.items[0],label)
+    }
+    const count=!attachments&&!child.dirs.size&&child.items.length>1?`<small>${child.items.length}</small>`:''
     const active=!attachments&&entries[id].path.startsWith(path)
     return `<details data-group="${attr(path)}" ${attachments||openGroups.has(path)?'open':''}>
-      <summary class="${active?'active':''}"><span>${esc(label)}</span></summary>
+      <summary class="${active?'active':''}">${icon('folder')}<span title="${attr(label)}">${esc(label)}</span>${count}</summary>
       <div class="children">${branch(child,path,attachments)}</div></details>`
   }).join('')
-  for(const i of node.items){
-    const file=attachments?entries[id].files[i]:entries[i]
-    const label=file.path.split('/').pop()
-    html+=`<button title="${attr(file.path)}" class="leaf ${(attachments?selectedFile:id)===i?'on':''}"
-      onclick="${attachments?'previewFile':'go'}(${i})">${icon('file')}<span>${esc(label)}</span>${attachments?(file.example?'<small>示例</small>':''):(stars.has(i)?'★':'')}</button>`
-  }
-  return html
+  return html+node.items.map(i=>leaf(i)).join('')
 }
 $('side').addEventListener('toggle',event=>{
   const el=event.target
@@ -294,8 +307,8 @@ function render(){
     '<button class="main" onclick="resetChat()">＋ 新对话</button><hr><small>本次浏览的对话</small>'+
     historyList.map((x,i)=>'<button class="history" onclick="resume('+i+')">'+esc(x.q.slice(0,22))+'</button>').join('')+
     '<button onclick="historyList=[];resetChat()">清空历史</button>':
-    `<button onclick="collection('我的收藏',[...stars])">${icon('star')}我的收藏<span class="sp"></span><small>${stars.size}</small></button>
-    <button onclick="collection('最近浏览',recent)">${icon('clock')}最近浏览</button><hr>
+    `<div class="shortcuts"><button onclick="collection('我的收藏',[...stars])">${icon('star')}收藏<small>${stars.size}</small></button>
+    <button onclick="collection('最近浏览',recent)">${icon('clock')}最近浏览</button></div>
     ${sideTree()}<footer><button onclick="handbook()">${icon('book')}分类手册<span class="sp"></span>↗</button></footer>`
   if(page!==2)$('side').querySelector('.tree').scrollTop=scroll
   view();drawChat()
@@ -317,12 +330,13 @@ function article(path,doc=docs[path]){
 }
 function view(){
   const d=entries[id]
-  const crumb=[kinds[d.kind],...d.path.split('/').slice(1,-1)].join(' / ')
   const source='https://github.com/selfkit/docker-compose/blob/main/site/_source/'+d.path.split('/').map(encodeURIComponent).join('/')
-  const head=`<div class="row crumb">${icon(isDoc(id)?'book':'layers')}<span>${esc(crumb)}</span><span class="sp"></span>
-    <button class="blue" onclick="openAI=!openAI;layout();view()">${icon('ai')}${openAI?'收起助手':'AI 助手'}</button></div>
-    <div class="row title">${mark(id)}<h1>${esc(d.title)}</h1><span class="pill">${kinds[d.kind]}</span><span class="sp"></span>
-    <button title="收藏" aria-pressed="${stars.has(id)}" onclick="toggleStar(${id})">${icon('star',stars.has(id)?'#ffbc36':'none')}</button></div>
+  const head=`<div class="row title">
+      ${mark(id)}<h1>${esc(d.title)}</h1><span class="pill">${kinds[d.kind]}</span>
+      <button title="收藏" aria-pressed="${stars.has(id)}" onclick="toggleStar(${id})">${icon('star',stars.has(id)?'#ffbc36':'none')}</button>
+      <span class="sp"></span>
+      ${openAI?'':`<button class="open-assistant" onclick="openAI=true;layout();view()">${icon('ai')}AI 助手</button>`}
+    </div>
     <div class="row source"><a href="${attr(source)}" target="_blank" rel="noopener noreferrer">${esc(d.path)} ↗</a>
     ${isDoc(id)?download(body(id),name(id)):''}</div>`
   const tabs=isDoc(id)?'':`<div class="tabs">${[...availableTabs()].map(([n,t])=>`<button onclick="showTab(${n})" class="${n===tab?'on':''}">${t}</button>`).join('')}</div>`
@@ -460,7 +474,7 @@ else if(j===fresh.length||(i<old.length&&!fresh.includes(old[i],j)))out.push('<d
 else out.push('<div class="plus">+ '+esc(fresh[j++])+'</div>')
 }return out.map(l=>l.startsWith('<div')?l:'<div>'+l+'</div>').join('')
 }
-function download(s,n){return '<button data-filename="'+attr(n)+'" data-text="'+encodeURIComponent(s)+'" onclick="downloadText(this)">'+icon('down')+'下载</button>'}
+function download(s,n){return '<button data-filename="'+attr(n)+'" data-text="'+encodeURIComponent(s)+'" onclick="downloadText(this)">'+icon('down')+'<span>下载</span></button>'}
 function downloadText(button){
   const a=document.createElement('a');
   a.download=button.dataset.filename;
@@ -470,7 +484,7 @@ function downloadText(button){
 }
 function codePanel(){
 let s=body(id),dirty=s!==entries[id].text
-return `<div class="editor"><div class="tools"><span class="filename"><b>{ }</b>${esc(name(id))}</span><span class="sp"></span>${editing?'<button onclick="editing=false;view()">完成编辑</button>':diff?'':`<button onclick="editing=true;view();$('editing').focus()">${icon('edit')}编辑</button><button onclick="copyText(this)">${icon('copy')}复制</button>${download(s,name(id))}`}</div>${editing?`<textarea id="editing" class="edit" spellcheck="false" rows="${Math.max(8,s.split('\n').length)}" oninput="changes[${id}]=this.value">${esc(s)}</textarea>`:'<pre>'+(diff?compare(entries[id].text,s):lines(s))+'</pre>'}</div>
+return `<div class="editor configuration"><div class="tools"><span class="filename">${icon('file')}${esc(name(id))}</span><span class="sp"></span>${editing?'<button onclick="editing=false;view()">完成编辑</button>':diff?'':`<button onclick="editing=true;view();$('editing').focus()">${icon('edit')}<span>编辑</span></button><button onclick="copyText(this)">${icon('copy')}<span>复制</span></button>${download(s,name(id))}`}</div>${editing?`<textarea id="editing" class="edit" spellcheck="false" rows="${Math.max(8,s.split('\n').length)}" oninput="changes[${id}]=this.value">${esc(s)}</textarea>`:'<pre>'+(diff?compare(entries[id].text,s):lines(s))+'</pre>'}</div>
 <div class="row status"><small>${editing?'浏览器内编辑':dirty?'已修改 · 临时草稿':'公开示例 · '+s.split('\n').length+' 行'}</small><span class="sp"></span>${dirty&&!editing?'<button onclick="diff=!diff;view()">'+(diff?'返回草稿':'对比原文')+'</button><button onclick="delete changes['+id+'];diff=false;view()">恢复原文</button>':''}</div>`
 }
 function askSearch(){let s=$('query').value;m.close();openAI=true;layout();view();$('question').value=s;$('question').focus()}
@@ -481,7 +495,7 @@ function resume(i){stopJob();chat=[historyList[i]];refs=[...chat[0].refs];$('app
 function drawChat(){
 drawRefs()
 let t=$('thread')
-t.innerHTML=chat.map((x,i)=>'<div class="bubble">'+esc(x.q)+'</div><div class="answer">'+(x.yaml?'<div class="editor"><pre>'+esc(x.a)+'</pre></div>':esc(x.a))+'</div>'+(x.stopped?'<small>已停止 · 内容不完整</small>':x.done&&x.yaml?'<div class="row"><button onclick="review('+i+')">对比原文</button>'+download(x.a,'compose.yaml')+'</div><small>本机示例 · 未启用认证，未验证</small>':'')+'<div>'+x.refs.map(j=>'<button class="blue compact" onclick="go('+j+')">↗ '+esc(entries[j].title)+'</button>').join('')+'</div>').join('')||'<h3 class="intro">想处理什么问题？</h3>'+['解释当前配置','生成 Redis 单机 YAML','排查启动失败','修改 Redis 端口并对比'].map((v,i)=>'<button class="suggest" onclick="ask('+i+')">'+icon(['book','file','term','edit'][i])+v+'<span class="sp"></span>↗</button>').join('')
+t.innerHTML=chat.map((x,i)=>'<div class="bubble">'+esc(x.q)+'</div><div class="answer">'+(x.yaml?'<div class="editor"><pre>'+esc(x.a)+'</pre></div>':esc(x.a))+'</div>'+(x.stopped?'<small>已停止 · 内容不完整</small>':x.done&&x.yaml?'<div class="row"><button onclick="review('+i+')">对比原文</button>'+download(x.a,'compose.yaml')+'</div><small>本机示例 · 未启用认证，未验证</small>':'')+'<div>'+x.refs.map(j=>'<button class="blue compact" onclick="go('+j+')">↗ '+esc(entries[j].title)+'</button>').join('')+'</div>').join('')||'<h3 class="intro">快捷提问</h3>'+['解释当前配置','生成 Redis 单机 YAML','排查启动失败','修改 Redis 端口并对比'].map((v,i)=>'<button class="suggest" onclick="ask('+i+')">'+icon(['book','file','term','edit'][i])+v+'<span class="sp"></span>↗</button>').join('')
 if(chat.length)t.scrollTop=t.scrollHeight
 $('modelInfo').textContent=(config?config.model+' · ':'')+'离线演示 · 不发送网络请求'
 $('send').textContent=job?'停止':'发送 ↑'

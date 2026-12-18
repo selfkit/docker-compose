@@ -1,4 +1,4 @@
-# Compose Dock 站点
+# Compose Hub 站点
 
 本目录是独立的 Jekyll 站点，界面参考 [V2 原型](../design/README.md)。原始资料按 [三类目录和详情规则](../README.md#原始资料与站点目录设计) 存放在 `_source/`，构建时生成导航、搜索和详情页。
 

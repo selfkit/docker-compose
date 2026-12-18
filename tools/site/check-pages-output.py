@@ -7,6 +7,7 @@ from pathlib import Path
 
 EXPECTED_FILES = {
     "index.html",
+    "assets/docker.svg",
     "assets/css/dock.css",
     "assets/data/catalog.js",
     "assets/js/dock.js",

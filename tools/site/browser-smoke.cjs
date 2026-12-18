@@ -23,7 +23,7 @@ async function until(fn, message) {
   }
   throw new Error(message);
 }
-const mime = {".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript; charset=utf-8"};
+const mime = {".svg":"image/svg+xml",".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript; charset=utf-8"};
 
 async function main() {
   const profile=await mkdtemp(join(tmpdir(),"dock-chrome-"));
@@ -75,7 +75,14 @@ async function main() {
     await send("Page.navigate",{url:origin+base+"/"});
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Desktop UI did not render");
     assert.equal(await run("document.styleSheets.length"),1);
+    await until(()=>run("document.querySelector('.brand img').naturalWidth > 0"),"Docker icon did not load");
+    assert.equal(await run("document.querySelector('.brand').textContent"),"Compose Hub");
     assert.equal(await run("document.querySelectorAll('#side .leaf').length === entries.length && entries.length > 100"),true);
+    await run("document.querySelector('#side .tree-heading button').click()");
+    assert.equal(await run("document.querySelector('#side details[open]')"),null);
+    await run("document.querySelector('#side .tree>div>.leaf[title$=\"docker-compose-mysql.yml\"]').click()");
+    assert.equal(await run("entries[id].title"),"MySQL");
+    await run("go(redis)");
     assert.equal(await run("showTab(1); $('view').innerText.includes('docker-compose-redis.yml') && !$('view').innerText.includes('docker-compose-redis-cluster.yml')"), true);
     assert.equal(await run("body(redis).includes('redis:6.2.6') && !body(redis).includes('redis:7-alpine')"),true);
     assert.equal(await run("showTab(3); $('preview').innerText.includes('conf/redis.conf') && !$('view').innerText.includes('node1')"),true);

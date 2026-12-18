@@ -1,4 +1,4 @@
-name: Compose Dock Pages
+name: Compose Hub Pages
 
 on:
   workflow_dispatch:
