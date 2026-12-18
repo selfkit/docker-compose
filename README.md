@@ -2,12 +2,12 @@
 
 > **公开示例版**　仅保留站点、说明文档、Compose 和 Dockerfile 示例。SQL、环境文件、证书、密钥、运行数据和配套私有配置未随仓库提供。请先按实际环境补齐依赖和 `REPLACE_ME` 参数。文档中的目录树描述完整环境，公开示例不能直接部署。
 
-Docker Compose 示例、Dockerfile、配套配置和运维手册，以及用于浏览资料的 Jekyll 静态站。目前站点只展示演示数据，原资料还未接入搜索或页面。
+Docker Compose 示例、Dockerfile、配套配置和运维手册，以及用于浏览资料的 Jekyll 静态站。站点从公开资料生成导航、详情和全文搜索，AI 助手保留离线演示。
 
 | 目录 | 用途 |
 | --- | --- |
-| [site/](site/) | Jekyll 页面、前端资源和演示数据 |
-| [site/_source/](site/_source/) | 按三类存放的原始资料，保留服务内部路径，不随站点发布 |
+| [site/](site/) | Jekyll 页面、前端资源和目录生成插件 |
+| [site/_source/](site/_source/) | 三类公开资料，审核后的内容进入站点索引，目录本身不发布 |
 | [design/](design/) | 界面原型及设计说明 |
 | [tools/site/](tools/site/) | 站点测试和校验工具 |
 
@@ -15,7 +15,7 @@ Docker Compose 示例、Dockerfile、配套配置和运维手册，以及用于�
 
 ## 原始资料与站点目录设计
 
-**一级分类固定为 Dockerfile、Docker Compose、知识库，分类下按目录递归分组。** 源资料已经按这三类整理。以下导航和详情是 Jekyll 的渲染约定，当前演示站尚未接入。
+**一级分类固定为 Dockerfile、Docker Compose、知识库，分类下按目录递归分组。** 左侧固定显示分类和入口数量。选中分类后可展开目录，点击文件查看详情。
 
 ### 导航树与源目录
 
@@ -71,15 +71,13 @@ site/_source/
 
 - **操作与使用。** `README.md` 是组内共用说明。多入口组用 YAML 文件名作为二级标题，分别列出服务、端口与操作命令。分类根目录的手册用于查找资料，不作为部署入口。`Dockerfile/README.md` 和 `Dockerfile/ISSUES.md` 是跨组共用参考，与具体构建目录的说明分开展示。
 - **场景与问题。** `ISSUES.md` 收录组内共用的场景问题。仅适用某个入口时使用 `<主文件去掉扩展名>.ISSUES.md`，例如 [Nginx UI 的问题文档](site/_source/DockerCompose/nginx/docker-compose-nginxui.ISSUES.md) 只关联 `docker-compose-nginxui.yml`。排障正文放在问题文档中，操作文档用相对链接引用。没有对应资料就隐藏栏目，不生成空文件。
-- **附件边界。** 配套资源目录里的说明随资源保留，例如 FunASR 的 HTML5 客户端文档。保留原挂载和构建路径，不把配置搬进统一的附件目录。
-- **关联文件按原相对路径渲染目录树：目录可展开，点击文件预览内容。** [Redis](site/_source/DockerCompose/redis/) 单机的树可显示 `conf/redis.conf`，集群的树则显示 `cluster/node1/conf/redis.conf` 等实际节点配置；同名文件不会被压平。[MySQL](site/_source/DockerCompose/mysql/) 会显示 `conf/my.cnf` 在挂载目录之下；[FastGPT](site/_source/DockerCompose/FastGPT/) 的 JSON、工具脚本和其他依赖按真实目录显示，并区分「实际引用」与「同组参考」。不同入口的文件树分别生成，不能把整个组的附件一律当成每份 YAML 的依赖。
-- **只展示可公开的内容。** 挂载、`env_file`、`include`、`extends` 和构建路径用于确认关联；变量或外部路径无法静态确认时标明待确认。密钥、私有环境文件等不能预览、下载或进入索引；必要时只提示存在一项未公开依赖，不给原件链接。可公开的脚本、配置和 HTML 默认按文本查看，不执行。
+- **关联文件。** 每份 Compose 单独解析服务挂载。例如 [Redis](site/_source/DockerCompose/redis/) 单机显示 `conf/redis.conf`，集群显示 `cluster/node1/conf/redis.conf` 等节点路径。目录挂载下的示例会标出实际挂载来源。Redis、MySQL、Nginx 的示例由站点单独编写，原配置未公开。其他挂载仅列出目标服务和路径。环境文件、证书和外部依赖只在关联面板提示数量。
 
 ### Jekyll 如何渲染
 
-1. **构建前生成数据。** 由 `tools/site/` 读取 `site/_source/` 的 Git 跟踪路径并做静态识别，生成「类型 → 目录组 → 文件」树。每个主文件携带自己的文档、问题和附件树引用。仅对不明确的文档归属、覆盖关系和发布许可作人工登记，不让日常新增文件都维护一份菜单。静态识别不执行脚本、不启动 Compose、不展开真实环境变量。
-2. **Jekyll 只负责呈现。** 临时站点源目录里的 [`_data`](https://jekyllrb.com/docs/datafiles/) 存放已审核的目录树和详情元数据。一个递归模板画左侧组和子组，一个关联树组件展开目录并切换文件，三种详情模板按类型显示内容。文件用路径生成稳定链接，遵守 Pages 的 `baseurl`；搜索索引也从同一份审核结果生成，构建时把文档相对链接和小节锚点转换为对应详情页内的链接，浏览器不读取原始目录。
-3. **先做最小验证，不改当前发布。** 用 Redis 验证同组多 YAML 与各自附件树，用 `Dockerfile/jar/` 验证构建文件加使用说明，用 `KnowledgeBase/Docker/基础/` 验证逐篇 Markdown 与嵌套组。再用 Nginx 和 2024framework 验证多入口与组合不拆。原始目录继续排除在构建产物之外，现有的五文件演示发布限制不变。
+1. [目录插件](site/_plugins/catalog.rb) 在构建时核对 Git 跟踪文件与[公开清单](tools/site/public.sha256)，静态读取 YAML、Dockerfile 和 Markdown。构建不执行示例脚本，不读取真实环境变量。
+2. Jekyll 将资料写入 `assets/data/catalog.js`。浏览器根据相对路径生成目录树和搜索结果，以 URL 片段保存入口与当前标签页。复制当前地址可直接分享。只有 AI 助手使用模拟回复。
+3. 新增或修改公开资料后，按[站点说明](site/README.md)更新清单并重建。发布流程会校验产物路径、正文摘要及桌面和手机交互。
 
 ## 本地预览
 
@@ -103,6 +101,6 @@ bundle exec jekyll serve
 确认仓库可以公开后，推送到 GitHub 远端（本仓库的 `github`，不是 Gitee 的 `origin`）。在 GitHub 仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**，然后到 **Actions → Compose Dock Pages → Run workflow**：
 
 - `publish` 默认关闭：只构建和验收，不部署。
-- 从默认分支运行并勾选 `publish`，才会发布演示站。实际地址以工作流的部署输出为准。普通推送不会触发发布。
+- 从默认分支运行并勾选 `publish`，才会发布站点。实际地址以工作流的部署输出为准。普通推送不会触发发布。
 
-工作流只上传核验通过的 Jekyll 静态产物，`site/_source/` 和原型目录不在其中。**这不等于从 Git 仓库或历史中移除原资料。** 若 GitHub 仓库本身公开，源码仍可能被访问；请先检查既有配置、SQL、密钥文件和历史，不要把产物检查当作仓库脱敏。正式数据的清洗、索引与发布名单将在后续确定。
+工作流只上传核验通过的 Jekyll 静态产物，`site/_source/` 和原型目录不在其中。**这不等于从 Git 仓库或历史中移除原资料。** 若 GitHub 仓库本身公开，源码仍可能被访问；请先检查既有配置、SQL、密钥文件和历史，不要把产物检查当作仓库脱敏。公开清单验证文件是否经过确认，无法判断文件内容是否敏感。

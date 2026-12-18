@@ -75,9 +75,20 @@ async function main() {
     await send("Page.navigate",{url:origin+base+"/"});
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Desktop UI did not render");
     assert.equal(await run("document.styleSheets.length"),1);
+    assert.equal(await run("document.querySelectorAll('#side .leaf').length === entries.length && entries.length > 100"),true);
+    assert.equal(await run("showTab(1); $('view').innerText.includes('docker-compose-redis.yml') && !$('view').innerText.includes('docker-compose-redis-cluster.yml')"), true);
+    assert.equal(await run("body(redis).includes('redis:6.2.6') && !body(redis).includes('redis:7-alpine')"),true);
+    assert.equal(await run("showTab(3); $('preview').innerText.includes('conf/redis.conf') && !$('view').innerText.includes('node1')"),true);
+    assert.equal(await run("go(byPath.get('DockerCompose/redis/docker-compose-redis-cluster.yml'),3); document.querySelectorAll('.attachments .leaf small').length"),3);
+    assert.equal(await run("previewFile(entries[id].files.findIndex(f=>f.path.includes('node3/conf'))); $('preview').innerText.includes('6002')"),true);
+    assert.equal(await run("go(byPath.get('Dockerfile/sentinel-dashboard/nacos/Dockerfile'),1); !!document.querySelector('.markdown pre') && !availableTabs().has(3)"),true);
+    assert.equal(await run("go(byPath.get('DockerCompose/nginx/docker-compose-nginxui.yml'),2); $('view').innerText.includes('/sbin/init') && !$('view').innerText.includes('invalid PID')"),true);
+    assert.equal(await run("go(byPath.get('DockerCompose/nginx/docker-compose-certd.yml')); !availableTabs().has(2)"),true);
+    assert.equal(await run("go(byPath.get('DockerCompose/mysql/docker-compose-mysql.yml'),1); !!document.querySelector('.markdown table')"),true);
     await run("document.querySelector('#searchBtn').click(); $('query').value='repomd.xml'; $('query').dispatchEvent(new Event('input')); $('hits').querySelector('button').click()");
-    assert.equal(await run("document.querySelector('h1').textContent"),"安装源元数据下载失败");
-    await run("go(0); [...document.querySelectorAll('.tools button')].find(b=>b.textContent.includes('编辑')).click(); $('editing').value=$('editing').value.replace('6378','6381'); $('editing').dispatchEvent(new Event('input')); document.querySelector('.tools button').click(); [...document.querySelectorAll('.status button')].find(b=>b.textContent==='对比原文').click()");
+    assert.equal(await run("document.querySelector('h1').textContent"),"CentOS 环境安装与卸载");
+    assert.equal(await run("document.querySelector('mark')?.textContent"),"repomd.xml");
+    await run("go(redis); [...document.querySelectorAll('.tools button')].find(b=>b.textContent.includes('编辑')).click(); $('editing').value=$('editing').value.replace('6378','6381'); $('editing').dispatchEvent(new Event('input')); document.querySelector('.tools button').click(); [...document.querySelectorAll('.status button')].find(b=>b.textContent==='对比原文').click()");
     assert.equal(await run("document.querySelector('.plus').textContent.includes('6381')"),true);
     await run("document.querySelector('[title=收藏]').click(); switchPage(2); ask(1); $('send').click()");
     assert.equal(await run("m.open && $('confirm-send') !== null && !job"),true);
@@ -88,11 +99,24 @@ async function main() {
     await dims(390,844,true);
     await send("Page.reload");
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Mobile UI did not render");
-    assert.equal(await run("[...stars].includes(0) && body(0).includes('6378')"),true);
+    assert.equal(await run("[...stars].includes(redis) && body(redis).includes('6378')"),true);
+    assert.equal(await run("document.documentElement.scrollWidth<=390 && $('view').scrollWidth<=390"),true);
     await run("document.querySelector('.mobile').click()");
     assert.equal(await run("document.querySelector('#app').classList.contains('show') && getComputedStyle($('side')).display !== 'none'"),true);
+    await run("toggleDirectory()");
+    const failures=await run(`entries.flatMap((d,i)=>{
+      go(i,0,false)
+      return [...availableTabs().keys()].flatMap(t=>{
+        tab=t
+        view()
+        const panel=$('view')
+        const missing=[...panel.querySelectorAll('.markdown')].some(a=>!a.textContent.trim()||a.textContent.trim()==='undefined')
+        return missing||panel.scrollWidth>390 ? [[d.path,t,panel.scrollWidth]] : []
+      })
+    })`)
+    assert.deepEqual(failures,[])
     assert.equal(requests.every(url=>url.startsWith(origin+base+"/")),true,requests.join(", "));
-    console.log("Desktop/mobile, search, edit/diff, reload, favorites, confirmation, both mock protocols and no outbound requests: OK ("+(base||"/")+")");
+    console.log("Catalog, mobile tabs, search, edit/diff, reload, favorites, confirmation, both mock protocols and no outbound requests: OK ("+(base||"/")+")");
   } finally {
     ws?.close();
     if(child && child.exitCode===null) { const done=once(child,"exit").catch(()=>{}); child.kill(); await Promise.race([done,pause(1500)]); }

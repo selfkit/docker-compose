@@ -11,5 +11,75 @@ dialog{color:inherit;background:var(--bg);border:1px solid var(--line);border-ra
 @media(max-width:1080px){#app,#app.closed,#app.full{grid-template-columns:207px minmax(0,1fr)}#app:not(.full) aside{position:fixed;right:0;bottom:0;top:66px;width:min(400px,100%);box-shadow:-10px 0 30px #12244818;z-index:3}.brand{min-width:auto}.search{width:auto}.search span,.search kbd{display:none}header{gap:8px;padding:0 13px}nav{gap:8px}}
 @media(max-width:780px){#app,#app.closed,#app.full{display:block}main,aside{height:100%}#side{display:none}#app.show #side{display:flex;position:fixed;inset:66px auto 0 0;width:270px;z-index:5;box-shadow:10px 0 30px #10204022}.mobile{display:inline-flex}.brand,.hideSmall,nav svg,#gear svg{display:none}header{gap:1px;padding:0 5px}header button,nav button{font-size:12px;padding:6px}nav{gap:1px}main{padding:14px}.tabs{gap:17px}.tabs button{font-size:13px}.title{flex-wrap:wrap}.title h1{font-size:21px}.filename{width:100%}pre{font-size:12px;padding:12px}pre i{width:23px}.crumb{gap:5px;font-size:12px}.tools{padding:9px}.row{gap:6px}#app.full aside{padding:14px}dialog{padding:15px}}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-#demo-note{margin:0 0 14px;border-left:3px solid var(--blue)}
 @media(max-width:400px){.crumb>button{white-space:normal}.status{flex-wrap:wrap}}
+
+/* Source navigation */
+.tree {font-size:13px;min-width:0}
+.tree summary {display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:7px;color:var(--sub)}
+.tree summary::-webkit-details-marker {display:none}
+.tree summary:before {content:'';flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.tree details[open]>summary:before {transform:rotate(45deg)}
+.tree .children {margin-left:10px;border-left:1px solid var(--line);padding-left:4px}
+.tree summary:hover,.tree summary.active,#side summary.active {color:var(--blue)}
+#side .tree details {margin:0}
+#side .tree summary {padding:7px 8px}
+.tree span,.link span,.history,.source,.crumb,.title h1,#preview {overflow-wrap:anywhere;min-width:0}
+.tree .leaf,#side .tree .leaf,#side .history,.link {width:100%;text-align:left;justify-content:flex-start;white-space:normal;line-height:1.5;gap:7px;padding:8px}
+.tree .leaf svg {width:15px}
+.tree .leaf.on {box-shadow:inset 2px 0 var(--blue)}
+.tree>details>summary span {flex:1}
+.tree .leaf small {margin-left:auto}
+.source a,.markdown a {display:inline;white-space:normal;padding:0;color:var(--blue);overflow-wrap:anywhere}
+.source a {font:12px/1.65 Menlo,monospace;color:var(--sub)}
+.source a:hover,.markdown a:hover {text-decoration:underline}
+.source button,.link small {font-size:12px;display:block}
+.source button {display:flex;flex:none;margin-left:auto}
+.crumb button,.title button,.pill {flex:none}
+.attachments {display:grid;grid-template-columns:minmax(155px,32%) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.attachments .tree {background:var(--soft);padding:12px;border-right:1px solid var(--line)}
+#preview {padding:18px}
+#preview p {font-size:13px;color:var(--sub);margin:10px 0}
+#preview small {display:block;margin-top:12px}
+.markdown {white-space:normal;padding:0;border:0;line-height:1.8}
+.markdown h1,.markdown h2,.markdown h3,.markdown h4 {margin:1.4em 0 .5em;scroll-margin:16px}
+.markdown h1 {font-size:21px}.markdown h2 {font-size:18px}
+.markdown p,.markdown ul,.markdown ol {margin:10px 0}
+.markdown li p {margin:0}
+.markdown :not(pre)>code {font-size:.9em;background:var(--soft);padding:2px 5px;border-radius:4px}
+.markdown blockquote {margin:12px 0;border-left:3px solid var(--line);padding-left:14px;color:var(--sub)}
+.markdown pre {background:#111d32;color:#e0e9fa;border-radius:0 0 9px 9px;font-size:13px;clear:both}
+.markdown pre span {color:inherit}
+.markdown pre .k,.markdown pre .nt,.markdown pre .nb {color:#8bbcff}
+.markdown pre .s,.markdown pre .s1,.markdown pre .s2 {color:#9ee6c4}
+.markdown pre .c,.markdown pre .c1 {color:#98a9be}
+.copy-code {display:flex;width:100%;justify-content:flex-end;background:#1e2b43;color:#e0e9fa;border-radius:9px 9px 0 0;font-size:12px}
+.markdown table {display:block;overflow:auto;border-collapse:collapse;font-size:14px}
+.markdown td,.markdown th {padding:7px 12px;border:1px solid var(--line);min-width:100px;text-align:left}
+.markdown th,.toc {background:var(--soft)}
+.toc {padding:10px 14px;border-radius:9px;font-size:13px}
+.toc button {display:block;white-space:normal;text-align:left}
+.markdown .current {border-left:3px solid var(--blue);padding-left:10px}
+mark {background:#ffdc83;color:#17253b}
+@media(max-width:780px){
+  .attachments {display:block}
+  .attachments .tree {max-height:35vh;overflow:auto;border:0;border-bottom:1px solid var(--line)}
+  .title h1 {max-width:calc(100% - 50px)}
+  .tabs {gap:14px}
+  .markdown {font-size:14px}
+  #side .tree button {font-size:13px}
+}
+
+#side>.tree {flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+#side footer {margin-top:12px}
+#side>button,#side>hr {flex-shrink:0}
+#side .tree .leaf {font-size:12px}
+#side .tree .leaf span {word-break:break-word}
+
+#side .kinds {padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+#side .kinds [aria-expanded=true] {background:var(--tint);color:var(--blue);font-weight:600}
+#side .kinds [aria-expanded=true] small {color:inherit}
+#side .kinds button {padding-block:7px}
+#side footer {padding:6px 0 0}
+#side footer button {padding-block:6px}
+.markdown table {margin-bottom:14px}
+@media(max-height:550px){#side>.tree {flex:none;overflow:visible}}

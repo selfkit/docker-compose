@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the verified demo to GitHub Pages
+        description: Publish the verified catalog to GitHub Pages
         type: boolean
         default: false
 
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Test the offline demo
+      - name: Test the offline assistant
         run: node --test tools/site/mock-stream.test.cjs
       - name: Build the isolated Jekyll site
         working-directory: site
@@ -54,9 +54,15 @@ jobs:
             repo="${GITHUB_REPOSITORY#*/}"
             if [ "${repo,,}" != "${owner,,}.github.io" ]; then baseurl="/$repo"; fi
           fi
+          echo "DOCK_BASEURL=$baseurl" >> "$GITHUB_ENV"
           bundle exec jekyll build --baseurl "$baseurl" --destination "$RUNNER_TEMP/compose-dock-pages"
       - name: Check exactly what will be public
         run: python3 tools/site/check-pages-output.py "$RUNNER_TEMP/compose-dock-pages"
+      - name: Check catalog navigation and responsive layouts
+        env:
+          CHROME_BIN: google-chrome
+        run: |
+          node tools/site/browser-smoke.cjs "$RUNNER_TEMP/compose-dock-pages" "$DOCK_BASEURL"
       - name: Upload only verified site output
         if: ${{ inputs.publish }}
         uses: actions/upload-pages-artifact@v4
