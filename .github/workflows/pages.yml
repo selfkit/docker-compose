@@ -31,7 +31,7 @@ jobs:
       - name: Read GitHub Pages configuration
         if: ${{ inputs.publish }}
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
@@ -65,7 +65,7 @@ jobs:
           node tools/site/browser-smoke.cjs "$RUNNER_TEMP/compose-dock-pages" "$DOCK_BASEURL"
       - name: Upload only verified site output
         if: ${{ inputs.publish }}
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/compose-dock-pages
 
@@ -83,4 +83,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
