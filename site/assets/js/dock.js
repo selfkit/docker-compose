@@ -7,46 +7,60 @@ function icon(k,fill='none'){return '<svg width="18" height="18" viewBox="0 0 24
 async function copyText(b){let pre=b.closest('.editor,.box').querySelector('pre').cloneNode(true);pre.querySelectorAll('i').forEach(n=>n.remove());try{await navigator.clipboard.writeText(pre.textContent);b.textContent='已复制'}catch{b.textContent='请手动选择复制'}}
 function openBox(title,html){stopTest();m.innerHTML='<div class="row"><h2>'+title+'</h2><span class="sp"></span><button onclick="m.close()" aria-label="关闭">✕</button></div>'+html;if(!m.open)m.showModal();m.scrollTop=0}
 const protocols={
-  openai:{label:'OpenAI · Chat Completions',url:'https://api.openai.com/v1/chat/completions',model:'demo-openai'},
-  claude:{label:'Claude · Messages',url:'https://api.anthropic.com/v1/messages',model:'demo-claude'}
+  openai:{url:'https://api.openai.com/v1',model:''},
+  claude:{url:'https://api.anthropic.com/v1/messages',model:''}
 }
+const sessionKey='compose-hub:connection'
 let config
-function settings(){
-openBox('API 设置',`<p class="note">离线原型 · 仅填写模拟 Key。问答、YAML 生成和连接测试均使用流式输出。</p>
-<form id="apiForm" novalidate autocomplete="off">
-<label>接口协议<select id="protocol" onchange="preset()"><option value="openai">OpenAI · Chat Completions</option><option value="claude">Claude · Messages</option></select></label>
-<label>完整请求地址<input id="endpoint" type="url" required pattern="https://.+" oninput="$('key').value='';$('withKey').checked=false;preview()"></label>
-<label>完整模型 ID<input id="model" required oninput="preview()" placeholder="填写服务商提供的完整 model 值"></label>
-<label>API Key<input type="password" required id="key" autocomplete="off" placeholder="只填模拟 Key，无需 Bearer 前缀"></label>
-<section class="note" style="margin:14px 0">
-<div class="row" style="flex-wrap:wrap"><b>本地备份</b><span class="sp"></span>
-<input hidden type="file" id="backupFile" accept=".json,application/json" onchange="importConfig(this)">
-<button type="button" onclick="$('backupFile').click()">导入 JSON</button>
-<button type="button" class="main" onclick="exportConfig()">导出 JSON</button></div>
-<label style="margin:6px 0 0"><input id="withKey" type="checkbox"> 包含 API Key（明文，请勿分享或提交到仓库）</label>
-<div id="backupStatus" role="status" class="muted">导出当前表单。导入仅回填，不联网、不自动保存。</div></section>
-<details><summary>请求预览 · POST / SSE · stream: true</summary><pre class="note" id="payload"></pre></details>
-<p class="muted">地址直接使用，不拼接路径。切换协议或修改地址会清空 Key。刷新后配置失效。</p>
-<div class="row" style="flex-wrap:wrap"><button type="button" onclick="save()">清除配置</button><span class="sp"></span><button type="button" onclick="testStream()">模拟流式测试</button><button class="main">模拟保存</button></div>
-<div id="result"></div></form>`)
-$('protocol').value=config?.protocol||'openai'
-preset(config)
-$('apiForm').onsubmit=e=>{e.preventDefault();if(valid())save({protocol:$('protocol').value,url:$('endpoint').value.trim(),model:$('model').value.trim(),key:$('key').value.trim()})}
+try{
+  const saved=sessionStorage.getItem(sessionKey)
+  if(saved){
+    const c=JSON.parse(saved)
+    checkBackup(c)
+    if(c.key)config=c
+  }
+}catch(error){console.warn('无法恢复 AI 设置',error.message)}
+
+function settings(required=false){
+  openBox(required?'请先配置 AI 连接':'AI 连接设置',`
+    <form id="apiForm" novalidate autocomplete="off">
+      <p class="muted">浏览器直连服务商，需允许跨域请求。测试和对话可能产生费用。只使用自己的受限密钥，并核对请求地址。</p>
+      <label>接口协议<select id="protocol" onchange="preset()"><option value="openai">OpenAI · Chat Completions</option><option value="claude">Claude · Messages</option></select></label>
+      <label>API 地址<input id="endpoint" type="url" required oninput="$('key').value='';$('withKey').checked=false;preview()"></label>
+      <small id="payload"></small>
+      <label>模型 ID<input id="model" required placeholder="填写服务商提供的模型名称" oninput="preview()"></label>
+      <label>API Key<input type="password" required id="key" autocomplete="off" placeholder="无需 Bearer 前缀" oninput="preview()"></label>
+      <label><input type="checkbox" id="remember"> 本标签页刷新后保留连接和密钥（明文 sessionStorage）</label>
+      <section class="backup">
+        <div class="row"><b>配置备份</b><span class="sp"></span>
+        <input hidden type="file" id="backupFile" accept=".json,application/json" onchange="importConfig(this)">
+        <button type="button" onclick="$('backupFile').click()">导入 JSON</button>
+        <button type="button" onclick="exportConfig()">导出 JSON</button></div>
+        <label><input id="withKey" type="checkbox"> 导出时包含明文 API Key，请勿分享</label>
+        <small id="backupStatus" role="status">导入仅回填表单，请核对地址后保存。</small>
+      </section>
+      <p class="muted">发送时会附带当前引用（含编辑草稿）和本次对话历史。切换服务地址或清除配置会清空会话。</p>
+      <div class="row"><button type="button" onclick="save()">清除配置</button><span class="sp"></span><button type="button" id="test" onclick="testStream()">测试连接</button><button class="main">保存连接</button></div>
+      <div id="result" role="status"></div>
+    </form>`)
+  $('protocol').value=config?.protocol||'openai'
+  preset(config)
+  $('remember').checked=!!config?.remember
+  $('apiForm').onsubmit=e=>{e.preventDefault();if(valid())save({...formConfig(),remember:$('remember').checked})}
+}
+function formConfig(){
+  return {version:1,protocol:$('protocol').value,url:$('endpoint').value.trim(),model:$('model').value.trim(),key:$('key').value.trim()}
 }
 function checkBackup(c){
-if(c?.version!==1 || !['openai','claude'].includes(c.protocol))throw Error('不支持的配置版本或协议')
-checkEndpoint(c.url)
-if(typeof c.model!=='string'||!c.model.trim())throw Error('缺少模型 ID')
-if(c.key!==undefined&&(typeof c.key!=='string'||!c.key.trim()))throw Error('Key 为空或格式错误')
-}
-function checkEndpoint(url){
-if(typeof url!=='string'||!/^https:\/\//i.test(url)||!URL.canParse(url))throw Error('请填写完整 HTTPS 地址')
-const u=new URL(url)
-if(u.username||u.password||u.hash||u.search)throw Error('请求地址不能包含账号、密码、查询参数或片段')
+  if(c?.version!==1 || !['openai','claude'].includes(c.protocol))throw Error('不支持的配置版本或协议')
+  if(typeof c.url!=='string'||!URL.canParse(c.url))throw Error('请填写有效的 API 地址')
+  aiClient.endpoint(c.protocol,c.url)
+  if(typeof c.model!=='string'||!c.model.trim())throw Error('缺少模型 ID')
+  if(c.key!==undefined&&(typeof c.key!=='string'||!c.key.trim()||/[\r\n]/.test(c.key)))throw Error('请填写有效的 API Key')
 }
 function exportConfig(){
-const c={version:1,protocol:$('protocol').value,url:$('endpoint').value.trim(),model:$('model').value.trim()}
-if($('withKey').checked)c.key=$('key').value.trim()
+const c=formConfig()
+if(!$('withKey').checked)delete c.key
 try{checkBackup(c)}catch(e){$('backupStatus').textContent=e.message;return}
 const a=document.createElement('a')
 a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:'application/json'}))
@@ -78,39 +92,53 @@ $('endpoint').value=p.url;$('model').value=p.model;$('key').value=p.key||''
 preview()
 }
 function valid(){
-$('endpoint').setCustomValidity('')
-try{checkEndpoint($('endpoint').value)}catch(e){$('endpoint').setCustomValidity(e.message)}
-for(let id of ['model','key'])$(id).setCustomValidity($(id).value.trim()?'':'请填写完整内容')
-return $('apiForm').reportValidity()
+  try{
+    if(!window.isSecureContext)throw Error('请通过 HTTPS 或 localhost 打开本站')
+    checkBackup(formConfig())
+    return true
+  }catch(error){$('result').textContent=error.message;return false}
 }
 function preview(){
-stopTest();$('result').textContent=''
-let claude=$('protocol').value==='claude'
-let headers=claude?'x-api-key: ***\nanthropic-version: 2023-06-01':'Authorization: Bearer ***'
-let body={model:$('model').value.trim(),stream:true,messages:[{role:'user',content:'仅回复 OK'}]}
-if(claude)body.max_tokens=64
-$('payload').textContent='POST '+$('endpoint').value+'\nContent-Type: application/json\nAccept: text/event-stream\n'+headers+'\n\n'+JSON.stringify(body,null,2)
+  stopTest();$('result').textContent=''
+  const {protocol,url}=formConfig()
+  try{$('payload').textContent='POST '+aiClient.endpoint(protocol,url)}
+  catch{$('payload').textContent='填写完整接口地址或 OpenAI Base URL（含版本路径）'}
 }
-function save(c){config=c;$('gear').innerHTML=icon('gear')+(c?'已配置 · 演示':'API 设置');m.close();drawChat()}
-function testStream(){if(valid())streamDemo('OK',()=>{$('result').textContent='模拟完成 · OK（未连接服务）'})}
-function streamDemo(text,done){
-  stopTest()
-  $('result').innerHTML='<div class="row"><small id="state">模拟流式输出中</small><button id="stop">停止生成</button></div><pre class="note" id="partial"></pre>'
-  $('stop').onclick=()=>{stopTest();$('state').textContent='已停止 · 内容不完整';$('stop').remove()}
-  testCancel=dockMockStream.run($('protocol').value, text, {
-    text: chunk=>$('partial').textContent+=chunk,
-    done: ()=>{testCancel=null;done()}
-  })
+function save(c){
+  try{
+    if(c?.remember)sessionStorage.setItem(sessionKey,JSON.stringify(c))
+    else if(config?.remember)sessionStorage.removeItem(sessionKey)
+  }catch{$('result').textContent='无法访问标签页存储，请检查浏览器权限';return}
+  stopJob()
+  if(!c||config&&(config.url!==c.url||config.protocol!==c.protocol)){
+    historyList=[];chat=[]
+  }
+  config=c
+  m.close()
+  if(workbench)render()
+  else drawChat()
+  $('question').focus()
+}
+function errorText(error,c){
+  return error.message.replaceAll(c.key,'***')
+}
+async function testStream(){
+  if(testCancel){stopTest();$('result').textContent='已停止测试';return}
+  if(!valid())return
+  const c=formConfig(),controller=new AbortController()
+  testCancel=()=>{controller.abort();$('test').textContent='测试连接'}
+  $('test').textContent='停止测试'
+  $('result').textContent='正在请求模型…'
+  try{
+    await aiClient.request(c,[{role:'user',content:'仅回复 OK'}],()=>{},controller.signal)
+    if(!controller.signal.aborted)$('result').textContent='连接成功 · '+c.model
+  }catch(error){
+    if(!controller.signal.aborted)$('result').textContent=errorText(error,c)
+  }finally{
+    if(!controller.signal.aborted){testCancel=null;$('test').textContent='测试连接'}
+  }
 }
 m.addEventListener('close',()=>{if(m.open)return;stopTest();m.replaceChildren()})
-const draft=`services:
-  redis:
-    image: redis:6.2.6
-    ports:
-      - "127.0.0.1:6380:6379"
-    volumes:
-      - ./data:/data
-    restart: unless-stopped`
 Object.assign(icons,{
   folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   collapse:'M6 3l6 6 6-6M6 21l6-6 6 6',
@@ -304,7 +332,7 @@ function render(){
   const scroll=$('side').querySelector('.tree')?.scrollTop||0
   $('side').innerHTML=workbench?
     '<button class="main" onclick="resetChat()">＋ 新对话</button><hr><small>本次浏览的对话</small>'+
-    historyList.map((x,i)=>'<button class="history" onclick="resume('+i+')">'+esc(x.q.slice(0,22))+'</button>').join('')+
+    historyList.map((x,i)=>'<button class="history" onclick="resume('+i+')">'+esc(x[0].q.slice(0,22))+'</button>').join('')+
     '<button onclick="historyList=[];resetChat()">清空历史</button>':
     `<div class="shortcuts"><button onclick="collection('我的收藏',[...stars])">${icon('star')}收藏<small>${stars.size}</small></button>
     <button onclick="collection('最近浏览',recent)">${icon('clock')}最近浏览</button></div>
