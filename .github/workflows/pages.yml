@@ -40,8 +40,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Test the offline assistant
-        run: node --test tools/site/mock-stream.test.cjs
+      - name: Test AI protocols locally
+        run: node --test tools/site/ai-client.test.cjs
       - name: Build the isolated Jekyll site
         working-directory: site
         env:

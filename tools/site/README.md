@@ -8,7 +8,7 @@
 
 从仓库根目录运行离线协议测试：
 
-    node --test tools/site/mock-stream.test.cjs
+    node --test tools/site/ai-client.test.cjs
 
 构建后可用本机 Chrome/Chromium 检查桌面和手机交互（仅连接临时回环服务器）。
 按构建配置传入相同的 baseurl；非默认浏览器可指定 CHROME_BIN：

@@ -16,7 +16,7 @@
 
 入口为 http://127.0.0.1:4000/docker-compose/。不要从仓库根目录运行 Jekyll。也可以从仓库根目录运行 Node 内置测试：
 
-    node --test tools/site/mock-stream.test.cjs
+    node --test tools/site/ai-client.test.cjs
 
 ## 增加或更新资料
 
