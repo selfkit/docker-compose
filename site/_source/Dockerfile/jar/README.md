@@ -13,6 +13,18 @@ description: "给已有 JAR 包提供 Java 17 运行环境。启动时需要把�
 
 > https://example.invalid/omitted
 
+## 验证 JAR、时区和编码
+
+[通用 JAR 镜像案例](https://www.yuque.com/tanning/mbquef/fvva5ier9czdhgf8)把应用与 Java 运行时分开交付。在当前目录构建后，以下命令假设可执行包就在当前目录。示例覆盖原有堆参数，避免默认 `-Xmn1024m` 与最大堆大小相同。
+
+```sh
+docker build -t local/jar:17 . &&
+docker run --rm --mount "type=bind,src=$PWD/app.jar,dst=/app/app.jar,readonly" \
+  -e JAVA_OPTS="-Xms128m -Xmx512m" local/jar:17
+```
+
+若提示 `Unable to access jarfile`，核对源文件是否存在、可读。当前 Dockerfile 用单引号写入 `'$TZ'`，因此 `/etc/timezone` 可能只有字面量。核对 `/etc/localtime` 指向和应用日志，参见[时区与编码检查](../../KnowledgeBase/实战手册/安装与启动/容器运行检查.md)。
+
 ## 打包
 
 `docker build -t tannnn/common-jar-image:0.0.1 .`

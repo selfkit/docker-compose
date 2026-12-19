@@ -40,6 +40,8 @@ docker compose -f docker-compose-certd.yml -p certd ps
 
 ## [docker-compose-nginx.yml](docker-compose-nginx.yml)
 
+先替换示例镜像中的占位标签，确认 `./mconf/nginx.conf` 是文件，`./conf/` 内有站点配置。主配置的 `http` 块应包含 `include /etc/nginx/conf.d/*.conf;`。参见 [OpenResty 站点、证书与代理示例](../../KnowledgeBase/实战手册/现场排障/OpenResty站点配置.md)。
+
 | 服务 | 端口映射 |
 | --- | --- |
 | `openresty` | `80:80`、`443:443` |

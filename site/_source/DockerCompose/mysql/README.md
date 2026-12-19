@@ -11,6 +11,8 @@ description: "为应用提供关系型数据库，支持挂载初始化 SQL、�
 
 **场景问题**　[配置未生效与日志权限](ISSUES.md)
 
+[Windows 下 my.cnf 因 world-writable 被忽略](../../KnowledgeBase/实战手册/现场排障/Windows开发环境.md)
+
 ## [docker-compose-mysql.yml](docker-compose-mysql.yml)
 
 | 服务 | 端口映射 |

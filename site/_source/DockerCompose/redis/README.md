@@ -18,6 +18,8 @@ variants:
 
 在本目录选择所需入口，分别执行对应命令。
 
+[Windows 下端口可达性、集群公告地址与 RDB 同步失败](../../KnowledgeBase/实战手册/现场排障/Windows开发环境.md)
+
 ## [docker-compose-redis-cluster.yml](docker-compose-redis-cluster.yml)
 
 | 服务 | 端口映射 |
