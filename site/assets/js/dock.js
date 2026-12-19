@@ -393,9 +393,9 @@ function purposeTree(kind){
 }
 function purposeRow(group){
   const i=recent.find(n=>group.includes(n))??group[0],d=entries[i]
-  const caption=d.services?d.summary:folderOf(d).slice(d.kind.length+1)
-  return `<button class="leaf ${i===id?'on':''}" title="${attr(folderOf(d)+' · '+d.summary)}" onclick="go(${i})">
-    ${mark(i)}<span>${esc(d.groupName)}<small>${esc(caption||folderOf(d).split('/').pop())}</small></span>
+  const path=folderOf(d),caption=d.services?d.summary:path.slice(d.kind.length+1)
+  return `<button class="leaf ${i===id?'on':''}" title="${attr([path,d.summary].filter(Boolean).join(' · '))}" onclick="go(${i})">
+    ${mark(i)}<span>${esc(d.groupName)}${caption&&caption!==d.groupName?`<small>${esc(caption)}</small>`:''}</span>
     ${group.some(n=>stars.has(n))?'★':''}${group.length>1?`<small title="${group.length} 份配置">${group.length}</small>`:''}</button>`
 }
 const categories=Object.keys(kinds).filter(k=>navigation.dirs.has(k)).map(kind=>({
@@ -636,7 +636,7 @@ function prepareArticles(container){
       const target=decodeURIComponent(url.pathname.slice(1))
       const entry=byPath.get(target)
       const issue=entries.findIndex(d=>d.issues?.includes(target))
-      const guide=entries.findIndex(d=>d.guide===target)
+      const guide=folders.get(target.slice(0,target.lastIndexOf('/')))?.[0]
       const heading=link.closest('h2')
       if(heading&&entry===id)heading.classList.add('current')
       link.onclick=event=>{
@@ -649,7 +649,7 @@ function prepareArticles(container){
         else if(entries[id].issues?.includes(target))go(id,2)
         else if(target===entries[id].guide)go(id,1)
         else if(issue>=0)go(issue,2)
-        else if(guide>=0)go(guide,1)
+        else if(guide!==undefined&&entries[guide].guide===target)go(guide,1)
         else if(docs[target]){openBox('参考文档',article(target));prepareArticles(m)}
         else openBox('关联资料','<p>当前公开版本未附此文件。</p>')
       }

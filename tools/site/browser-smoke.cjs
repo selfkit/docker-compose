@@ -153,7 +153,7 @@ async function main() {
     assert.equal(await run("entries[id].title"),"MySQL");
     await run("document.querySelector('.configuration .tools button').click(); $('editing').value='unsaved'; document.querySelector('.browse button:first-child').click()");
     assert.equal(await run("id===byPath.get('DockerCompose/mysql/docker-compose-mysql.yml') && $('editing').value==='unsaved' && document.querySelector('.purpose .leaf.on').innerText.includes('MySQL')"),true);
-    await run("document.querySelector('.browse button:first-child').click(); searchBox(); $('query').value='流程自动化'; results(); $('hits').children[0].click()");
+    await run("searchBox(); $('query').value='流程自动化'; results(); $('hits').children[0].click()");
     assert.equal(await run("entries[id].title==='Node-RED' && document.querySelector('.facts').textContent.includes('1880:1880')"),true);
     assert.equal(await run("showTab(1); !document.querySelector('.markdown').innerText.includes('category:')"),true);
     await run("go(redis)");
@@ -223,9 +223,12 @@ async function main() {
     await until(()=>run("$('result').textContent.includes('401')"),"API error not shown");
     await run("m.close();review(0,0);$('applyDraft').click()");
     assert.equal(await run("body(redis).trim()"),"services: {}");
+    await run("setBrowse('directory')");
     await dims(390,844,true);
     await send("Page.reload");
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis'"),"Mobile UI did not render");
+    assert.equal(await run("document.querySelector('.browse [aria-pressed=true]').textContent"),"按目录");
+    await run("setBrowse('purpose')");
     assert.equal(await run("config?.model==='test-model' && chat.length===4 && chat[0].done && answerBlocks.get(chat[0]).length===1"),true);
     assert.equal(await run("JSON.stringify(localStorage).includes('local-test')"),false);
     await run("settings(false,true); $('profileName').value='备用';$('endpoint').value=location.origin+'"+base+"/v1';$('model').value='another';$('key').value='second-secret';$('apiForm').requestSubmit()");

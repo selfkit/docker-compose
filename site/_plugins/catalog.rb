@@ -110,17 +110,21 @@ module Dock
       name = info["name"].to_s.strip
       name = File.basename(dir) if name.empty?
       category = info["category"].to_s.strip
+      category = "其他" if category.empty?
+      # Keep the generated base file before -dev unless the author orders them.
+      order = variants.keys + ["docker-compose-#{File.basename(dir).downcase}.yml"]
       group.each do |entry|
         filename = File.basename(entry[:path])
         variant = variants.fetch(filename, {})
-        label = variant["name"].to_s.strip
-        label = filename.sub(/\Adocker-compose-/, "").sub(/\.ya?ml\z/, "") if label.empty?
+        title = name
         if group.size > 1
+          label = variant["name"].to_s.strip
+          label = filename.sub(/\Adocker-compose-/, "").sub(/\.ya?ml\z/, "") if label.empty?
           entry[:variant] = label
-          entry[:order] = variants.keys.index(filename) || variants.size
+          entry[:order] = order.index(filename) || order.size
+          title = "#{name} · #{label}" unless label == name
         end
-        entry.merge!(groupName: name, category: category.empty? ? "其他" : category,
-                     title: group.size > 1 ? "#{name} · #{label}" : name,
+        entry.merge!(groupName: name, category: category, title: title,
                      summary: info["summary"].to_s.strip,
                      description: variant.fetch("description", info["description"]).to_s.strip)
       end
