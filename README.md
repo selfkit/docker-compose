@@ -2,7 +2,7 @@
 
 > **公开示例版**　仅保留站点、说明文档、Compose 和 Dockerfile 示例。SQL、环境文件、证书、密钥、运行数据和配套私有配置未随仓库提供。请先按实际环境补齐依赖和 `REPLACE_ME` 参数。文档中的目录树描述完整环境，公开示例不能直接部署。
 
-从 [Docker 实战手册](site/_source/KnowledgeBase/实战手册/README.md) 按故障现象查解决路径，或在 [Compose Hub](https://docker.tannn.cn/) 搜索配置、报错和原始笔记。AI 助手可在浏览器中直连 OpenAI 兼容接口和 Claude Messages。
+遇到报错先看 [故障速查](site/_source/KnowledgeBase/实战手册/故障速查.md)，按关键字查命令、判断依据和复测方法。完整专题见 [Docker 实战手册](site/_source/KnowledgeBase/实战手册/README.md)。[Compose Hub](https://docker.tannn.cn/) 支持全文搜索和浏览器直连 OpenAI 兼容接口、Claude Messages。
 
 ## 我要新增什么
 
