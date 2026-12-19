@@ -1,3 +1,17 @@
+---
+name: "FunASR"
+category: "AI 与推理"
+summary: "语音识别"
+description: "将录音文件或实时音频转为文本。"
+variants:
+  docker-compose-funasr.yml:
+    name: "离线文件识别"
+    description: "把录音文件转写为文本，适合批量整理已有录音。"
+  docker-compose-funasr2.yml:
+    name: "实时语音识别"
+    description: "识别持续输入的音频流，适合实时字幕和语音交互。"
+---
+
 # FunASR 语音识别 · 操作指南
 
 离线文件和实时语音使用不同入口，客户端要连接对应的宿主机端口。

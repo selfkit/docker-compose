@@ -1,3 +1,10 @@
+---
+name: "TeamCity"
+category: "开发与运维"
+summary: "持续集成"
+description: "搭建构建管理服务，连接构建代理后执行测试和打包任务。"
+---
+
 # TeamCity · 操作指南
 
 首次启动后通过 Web 页面完成初始化，后续重启应复用原来的数据和日志目录。

@@ -1,3 +1,10 @@
+---
+name: "文件传输站点"
+category: "网站与工具"
+summary: "文件分享"
+description: "分阶段构建 Next.js 文件分享应用，最终镜像通过 Node.js 启动。"
+---
+
 # Transfer Files 文件传输镜像
 
 需要在包含 Next.js 源码和锁文件的项目根目录构建。部署现成镜像可参考 [文件传输容器](../../DockerCompose/transferfiles/README.md)。

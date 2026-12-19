@@ -1,3 +1,10 @@
+---
+name: "Java 17 运行时"
+category: "应用运行环境"
+summary: "运行 JAR 包"
+description: "给已有 JAR 包提供 Java 17 运行环境。启动时需要把应用挂载到 /app/app.jar。"
+---
+
 # Java 17 应用运行镜像
 
 入口从 `/app` 运行 `app.jar`。构建文件未复制业务 JAR，运行时需提供 `/app/app.jar`。挂载方式见 [Java 容器操作指南](../../DockerCompose/jar/README.md)。

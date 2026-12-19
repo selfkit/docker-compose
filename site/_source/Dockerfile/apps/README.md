@@ -1,3 +1,10 @@
+---
+name: "Java 17 + OpenResty"
+category: "应用运行环境"
+summary: "前后端一体部署"
+description: "将前端站点和 Java 17 接口打进同一镜像，用 Supervisor 管理进程。"
+---
+
 # Java 17 与 OpenResty 联合镜像
 
 构建上下文需要 `config/`、静态站点 `site/` 和后端 `api/`。检查 `api/lib/`、`api/resources/` 与 `api/api-1.0-SNAPSHOT.jar`，容器使用 Supervisor 启动。

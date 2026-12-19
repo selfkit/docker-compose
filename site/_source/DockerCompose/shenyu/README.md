@@ -1,3 +1,10 @@
+---
+name: "ShenYu"
+category: "网络与网关"
+summary: "API 网关"
+description: "用管理端统一配置路由，把外部 API 请求转发给内部服务。"
+---
+
 # Apache ShenYu · 操作指南
 
 先选定数据库并完成初始化，再验证管理端和网关。

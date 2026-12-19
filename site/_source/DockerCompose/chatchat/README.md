@@ -1,3 +1,10 @@
+---
+name: "Chatchat"
+category: "AI 与推理"
+summary: "本地问答"
+description: "把知识库问答应用接入本地 Xinference 模型服务。"
+---
+
 # Langchain-Chatchat · 操作指南
 
 Chatchat 和 Xinference 使用宿主机网络。先检查模型目录并确认宿主机支持该网络模式。

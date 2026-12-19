@@ -1,3 +1,17 @@
+---
+name: "Linux"
+category: "开发与运维"
+summary: "容器运维"
+description: "管理容器或监控 Linux 主机。"
+variants:
+  docker-compose-portainer.yml:
+    name: "Portainer 容器管理"
+    description: "通过网页查看和管理已有容器，接入前先核对 Docker 引擎权限。"
+  docker-compose-prometheus.yml:
+    name: "Prometheus 监控"
+    description: "用 Node Exporter 采集主机指标，再由 Prometheus 存储和查询。"
+---
+
 # Linux 容器管理与监控 · 操作指南
 
 Portainer 用于管理容器，Prometheus 和 Node Exporter 用于采集与查询指标。可以分别启动。

@@ -1,3 +1,23 @@
+---
+name: "Nginx"
+category: "网络与网关"
+summary: "网关与证书"
+description: "为网站配置反向代理、管理面板和证书。"
+variants:
+  docker-compose-nginx.yml:
+    name: "OpenResty 网关"
+    description: "托管静态页面，或按域名和路径把请求转发到后端服务。"
+  docker-compose-certd.yml:
+    name: "CertD 证书管理"
+    description: "管理 HTTPS 证书的申请、续期与部署。"
+  docker-compose-nginxui.yml:
+    name: "Nginx UI 管理面板"
+    description: "通过网页查看和维护 Nginx 的站点与代理配置。"
+  docker-compose-openresty-manager.yml:
+    name: "OpenResty Manager"
+    description: "通过管理面板维护 OpenResty 网关和站点规则。"
+---
+
 # Nginx 与 OpenResty · 操作指南
 
 按用途选择 Web 服务、管理界面或证书工具。不同入口使用各自的挂载目录。

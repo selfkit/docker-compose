@@ -1,3 +1,17 @@
+---
+name: "Jupyter"
+category: "数据处理"
+summary: "交互式分析"
+description: "通过 Notebook 分析数据或训练模型。"
+variants:
+  docker-compose-spark-jupyter.yml:
+    name: "Spark 分析环境"
+    description: "在 Notebook 里运行 Spark 代码，交互式处理数据集。"
+  docker-compose-tensorflow-jupyter.yml:
+    name: "TensorFlow 环境"
+    description: "在 Notebook 里调试 TensorFlow 模型和训练代码。"
+---
+
 # Jupyter Notebook · 操作指南
 
 按工作负载选择 Spark 或 TensorFlow。两份配置默认占用同一组端口，先确认 notebooks 的挂载路径。

@@ -1,3 +1,10 @@
+---
+name: "Doris"
+category: "数据存储"
+summary: "分析型数据库"
+description: "部署分析型数据库，用 SQL 对大量记录做聚合和报表查询。"
+---
+
 # Apache Doris · 操作指南
 
 先检查 FE、BE 两个服务，再通过 MySQL 协议或 Web 界面验证集群。

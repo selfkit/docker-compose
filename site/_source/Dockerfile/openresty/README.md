@@ -1,3 +1,10 @@
+---
+name: "OpenResty 静态站点"
+category: "网站与工具"
+summary: "静态站点"
+description: "把前端构建产物与 Nginx 配置打进镜像，用于独立发布静态网站。"
+---
+
 # OpenResty 静态站点镜像
 
 构建前检查 `conf/default.conf`、`mconf/nginx.conf` 以及 `htmldef/`、`htmlcust/`。运行时如覆盖挂载这些路径，以挂载内容为准。

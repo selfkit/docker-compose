@@ -1,3 +1,10 @@
+---
+name: "2024 开发框架"
+category: "开发与运维"
+summary: "开发环境"
+description: "把 MySQL、ZooKeeper、Nacos 与 Apollo 放进同一套开发环境。"
+---
+
 # 2024 开发框架 · 操作指南
 
 同一入口管理 MySQL、ZooKeeper、Nacos 和 Apollo。首次启动先核对数据库初始化目录和中间件端口。

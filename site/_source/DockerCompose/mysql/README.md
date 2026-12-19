@@ -1,3 +1,10 @@
+---
+name: "MySQL"
+category: "数据存储"
+summary: "关系数据库"
+description: "为应用提供关系型数据库，支持挂载初始化 SQL、自定义配置和持久化数据。"
+---
+
 # MySQL · 操作指南
 
 启动前核对 `conf/my.cnf`、数据目录和初始化 SQL。已有数据时先确认绑定挂载指向原目录。

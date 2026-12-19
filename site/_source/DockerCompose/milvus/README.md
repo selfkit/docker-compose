@@ -1,3 +1,10 @@
+---
+name: "Milvus"
+category: "数据存储"
+summary: "向量检索"
+description: "存储文本或图片的向量，按相似度检索内容，适合语义搜索。"
+---
+
 # Milvus 向量数据库 · 操作指南
 
 检查 etcd、MinIO 和 Milvus 状态，再打开 Attu 管理界面。

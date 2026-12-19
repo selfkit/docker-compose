@@ -1,3 +1,17 @@
+---
+name: "Transfer Files"
+category: "协作与工具"
+summary: "文件传输"
+description: "在不同设备之间分享和传输文件。"
+variants:
+  docker-compose-pairdrop.yml:
+    name: "PairDrop 跨端分享"
+    description: "在浏览器中选择另一台设备，直接分享文件。"
+  docker-compose-transferfiles.yml:
+    name: "Transfer Files"
+    description: "提供网页文件传输入口，方便在多台设备之间交换文件。"
+---
+
 # 文件传输 · 操作指南
 
 Transfer Files 与 PairDrop 都默认占用 3000 端口。PairDrop 仅绑定本机回环地址。

@@ -1,3 +1,17 @@
+---
+name: "Elasticsearch"
+category: "数据存储"
+summary: "全文检索"
+description: "建立全文索引，检索文档和应用日志。"
+variants:
+  docker-compose-elasticsearch.yml:
+    name: "单节点"
+    description: "建立单节点索引和搜索服务，适合调试全文检索和日志查询。"
+  docker-compose-elasticsearch-share.yml:
+    name: "多节点与 Kibana"
+    description: "部署两个搜索节点以及 Kibana 和 Cerebro，用于集群联调与可视化管理。"
+---
+
 # Elasticsearch · 操作指南
 
 按是否需要 Kibana 和 Cerebro 选择入口。两个方案都使用 9200 和 9300 端口。

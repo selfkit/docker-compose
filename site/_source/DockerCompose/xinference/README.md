@@ -1,3 +1,10 @@
+---
+name: "Xinference"
+category: "AI 与推理"
+summary: "模型服务"
+description: "在本机部署模型推理接口，让其他应用通过 API 调用模型。"
+---
+
 # Xinference · 操作指南
 
 当前配置申请 NVIDIA GPU，并把本地 `xinference/` 挂载到容器内的 `/root/.xinference`。

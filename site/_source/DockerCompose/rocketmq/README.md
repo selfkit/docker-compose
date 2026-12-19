@@ -1,3 +1,10 @@
+---
+name: "RocketMQ"
+category: "自动化与消息"
+summary: "消息队列"
+description: "把订单、通知等事件交给下游异步处理，降低服务之间的耦合。"
+---
+
 # Apache RocketMQ · 操作指南
 
 先核对 `conf/broker.conf` 中的地址，再检查 NameServer、Broker 和 Proxy 的状态。

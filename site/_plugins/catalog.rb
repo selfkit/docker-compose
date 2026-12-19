@@ -45,7 +45,7 @@ module Dock
           source, target = volume.split(":", 3)
         end
         next unless target
-        unless source.start_with?("./") && !source.match?(%r{\$|\\|(?:^|/)\.\.(?:/|$)|(?:^|/)\.env|\.(?:env|key|pem|p12|sql|pfx)\z}i)
+        unless source&.start_with?("./") && !source.match?(%r{\$|\\|(?:^|/)\.\.(?:/|$)|(?:^|/)\.env|\.(?:env|key|pem|p12|sql|pfx)\z}i)
           hidden += 1
           next
         end
@@ -63,6 +63,68 @@ module Dock
       files << { path: path, targets: mounts[mount], example: text, mount: mount }
     end
     { files: files.sort_by { |f| f[:path] }, hidden: hidden }
+  end
+
+  def self.compose_info(services)
+    ports = services.values.flat_map do |service|
+      Array(service["ports"]).map do |port|
+        next port.to_s unless port.is_a?(Hash)
+        address = port.values_at("host_ip", "published", "target").compact.join(":")
+        port["protocol"] ? "#{address}/#{port['protocol']}" : address
+      end
+    end
+    { services: services.keys, ports: ports.uniq,
+      images: services.values.filter_map { |s| s["image"] }.uniq,
+      mounts: services.values.sum { |s| Array(s["volumes"]).size } }
+  end
+
+  def self.build_info(text)
+    stages = []
+    images = []
+    text.scan(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/i) do |image, stage|
+      images << image unless stages.include?(image.downcase)
+      stages << stage.downcase if stage
+    end
+    { images: images.uniq, ports: text.scan(/^[ \t]*EXPOSE[ \t]+(.+)$/i).flatten.flat_map(&:split).uniq }
+  end
+
+  # Only service guides use front matter. Keep the original bytes for the public manifest.
+  def self.read_guide(path, text)
+    return [{}, text] unless text.match?(/\A---\r?\n/)
+
+    header = text.match(/\A---\r?\n(.*?)^---[ \t]*(?:\r?\n|\z)/m)
+    raise "#{path} 缺少结束标记 ---" unless header
+    info = YAML.safe_load(header[1], filename: path) || {}
+    raise "#{path} 的资料信息应为键值对" unless info.is_a?(Hash)
+    variants = info.fetch("variants", {})
+    unless variants.is_a?(Hash) && variants.values.all? { |variant| variant.is_a?(Hash) }
+      raise "#{path} 的 variants 应按文件名分组"
+    end
+    [info, header.post_match]
+  end
+
+  def self.describe(entries, guides)
+    entries.group_by { |e| File.dirname(e[:path]) }.each do |dir, group|
+      info = guides.fetch(dir, {})
+      variants = info.fetch("variants", {})
+      name = info["name"].to_s.strip
+      name = File.basename(dir) if name.empty?
+      category = info["category"].to_s.strip
+      group.each do |entry|
+        filename = File.basename(entry[:path])
+        variant = variants.fetch(filename, {})
+        label = variant["name"].to_s.strip
+        label = filename.sub(/\Adocker-compose-/, "").sub(/\.ya?ml\z/, "") if label.empty?
+        if group.size > 1
+          entry[:variant] = label
+          entry[:order] = variants.keys.index(filename) || variants.size
+        end
+        entry.merge!(groupName: name, category: category.empty? ? "其他" : category,
+                     title: group.size > 1 ? "#{name} · #{label}" : name,
+                     summary: info["summary"].to_s.strip,
+                     description: variant.fetch("description", info["description"]).to_s.strip)
+      end
+    end
   end
 
   def self.markdown(text)
@@ -95,13 +157,18 @@ module Dock
 
   def self.catalog(files)
     docs = {}
+    guides = {}
     entries = []
     files.each do |path, text|
       kind, relative = path.split("/", 2)
       group = File.dirname(relative)
       name = File.basename(path)
       if name.end_with?(".md")
-        docs[path] = { text: text, html: markdown(text) }
+        content = text
+        if path.match?(%r{\A(?:DockerCompose|Dockerfile)/.+/README\.md\z})
+          guides[File.dirname(path)], content = read_guide(path, text)
+        end
+        docs[path] = { text: text, html: markdown(content) }
         next unless kind == "KnowledgeBase"
         title = text[/^#+\s+(.+)$/, 1] || name.delete_suffix(".md")
         entry = { title: title.strip }
@@ -112,10 +179,9 @@ module Dock
         if kind == "DockerCompose" && name.match?(/\.ya?ml\z/)
           services = YAML.safe_load(text, aliases: true)["services"]
           next unless services.is_a?(Hash)
-          title = name.sub(/\Adocker-compose-/, "").sub(/\.ya?ml\z/, "")
-          entry = dependencies(services, group).merge(title: title, services: services.keys)
+          entry = dependencies(services, group).merge(compose_info(services))
         elsif kind == "Dockerfile" && name == "Dockerfile"
-          entry = { title: group }
+          entry = build_info(text)
           issues << "Dockerfile/ISSUES.md"
         else
           next
@@ -126,6 +192,7 @@ module Dock
       end
       entries << entry.merge(path: path, kind: kind)
     end
+    describe(entries.reject { |entry| entry[:kind] == "KnowledgeBase" }, guides)
     { entries: entries, docs: docs }
   end
 

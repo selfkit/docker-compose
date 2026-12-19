@@ -1,3 +1,10 @@
+---
+name: "Sentinel 控制台"
+category: "网站与工具"
+summary: "流量控制台"
+description: "打包 Sentinel 管理端，用于查看应用流量和维护限流规则。"
+---
+
 # 接入 Nacos 的 Sentinel Dashboard
 
 先将 `sentinel-dashboard.jar` 放在构建上下文根目录。运行前检查 `NACOS_SERVER_ADDR` 等参数。推送镜像前请换成自己的仓库地址。

@@ -1,3 +1,10 @@
+---
+name: "Flink 依赖镜像"
+category: "基础环境"
+summary: "扩展依赖"
+description: "把自定义连接器和运行依赖复制进 Flink 镜像，供作业复用。"
+---
+
 # Flink 1.13.5 依赖镜像
 
 基于 Scala 2.12 版本的 Flink。构建前准备本地 `lib/`，其中的文件会复制到 `/opt/flink/lib`。

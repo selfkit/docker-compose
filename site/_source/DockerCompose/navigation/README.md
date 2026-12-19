@@ -1,3 +1,17 @@
+---
+name: "导航页"
+category: "协作与工具"
+summary: "网址收藏与管理"
+description: "集中管理常用网址和内部系统入口。"
+variants:
+  docker-compose-oasis.yml:
+    name: "Oasis 导航页"
+    description: "把常用系统入口和工具链接集中到个人导航页。"
+  docker-compose-vam-nav.yml:
+    name: "VAM Nav 导航页"
+    description: "用 VAM Nav 分类管理常用网站和内部系统入口。"
+---
+
 # 导航页 · 操作指南
 
 从 Oasis 和 VAM Nav 中选择一种导航页，按各自配置设置链接与环境变量。

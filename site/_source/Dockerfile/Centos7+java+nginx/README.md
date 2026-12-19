@@ -1,3 +1,10 @@
+---
+name: "Java 8 + OpenResty"
+category: "应用运行环境"
+summary: "旧版 Java 与 Web 环境"
+description: "把 JDK 8 和 OpenResty 装在同一镜像里，适合维护 CentOS 7 老项目。默认启动 Nginx，Java 应用需要另外启动。"
+---
+
 # CentOS 7、JDK 8 与 OpenResty
 
 准备 `jdk-8u391-linux-x64.tar.gz`、`nginx/openresty.repo`、`nginx/html/` 和 `nginx/conf/`。当前 JDK 压缩包针对 x64，原 ARM 构建命令需搭配对应架构的安装包。

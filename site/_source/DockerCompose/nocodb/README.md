@@ -1,3 +1,10 @@
+---
+name: "NocoDB"
+category: "协作与工具"
+summary: "在线数据表"
+description: "把数据库表变成在线表格，方便团队查看、筛选和维护业务数据。"
+---
+
 # NocoDB · 操作指南
 
 启动后通过 8122 端口访问仪表盘。YAML 中的服务名为 `nginx-ui`。

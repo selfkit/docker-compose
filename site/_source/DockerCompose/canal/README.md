@@ -1,3 +1,10 @@
+---
+name: "Canal"
+category: "数据处理"
+summary: "数据同步"
+description: "订阅 MySQL 的变更日志，为下游系统提供增量数据。"
+---
+
 # Canal 数据同步 · 操作指南
 
 用于 MySQL 数据同步。YAML 中的服务名是 `node-red`，查询服务日志时沿用这个名称。

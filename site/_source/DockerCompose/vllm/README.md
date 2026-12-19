@@ -1,3 +1,17 @@
+---
+name: "vLLM"
+category: "AI 与推理"
+summary: "文本向量化"
+description: "将文本转换为向量，供语义检索使用。"
+variants:
+  docker-compose-qwen3_embedding.yml:
+    name: "GPU 推理"
+    description: "用 GPU 运行 Qwen3 Embedding，将文本转换为向量供语义检索使用。"
+  docker-compose-qwen3_embedding_cpu.yml:
+    name: "CPU 推理"
+    description: "在无独立显卡的机器上运行文本向量服务，适合小批量验证。"
+---
+
 # vLLM 向量服务 · 操作指南
 
 在 `models/Qwen3-Embedding-8B` 准备模型文件。按硬件选择 CPU 或 GPU 入口，两者共用宿主机端口。

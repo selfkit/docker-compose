@@ -255,10 +255,15 @@ async function testStream(){
 }
 m.addEventListener('close',()=>{if(m.open)return;stopTest();m.replaceChildren()})
 Object.assign(icons,{
+  database:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
+  workflow:'M2 10h6v5H2zM16 3h6v5h-6zM16 16h6v5h-6zM8 12.5c5 0 3-7 8-7M8 12.5c5 0 3 6 8 6',
+  window:'M3 4h18v16H3zM3 9h18M9 9v11',
+  java:'M4 9h13v8q0 4-4 4H8q-4 0-4-4zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
+  network:'M8 3h8v6H8zM2 16h8v5H2zM14 16h8v5h-8zM12 9v3M6 16v-4h12v4',
   folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   collapse:'M6 3l6 6 6-6M6 21l6-6 6 6',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',down:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',term:'M4 6l6 6-6 6m9 0h7',file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6m-6 4h4',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'})
-$('searchBtn').innerHTML=icon('search')+'<span>搜索配置、文档、报错</span><span class="sp"></span><kbd>⌘ K</kbd>'
+$('searchBtn').innerHTML=icon('search')+'<span>搜索用途、配置、报错</span><span class="sp"></span><kbd>⌘ K</kbd>'
 $('theme').innerHTML=icon('moon');$('gear').insertAdjacentHTML('afterbegin',icon('gear'));$('spark').innerHTML=icon('ai')
 const entries=catalog.entries, docs=catalog.docs
 const kinds={Dockerfile:'Dockerfile',DockerCompose:'Docker Compose',KnowledgeBase:'知识库'}
@@ -267,7 +272,6 @@ const byPath=new Map(entries.map((d,i)=>[d.path,i]))
 const redis=byPath.get('DockerCompose/redis/docker-compose-redis.yml')
 const name=i=>entries[i].path.split('/').pop()
 const isDoc=i=>entries[i].kind==='KnowledgeBase'
-const titles={'docker-compose-redis.yml':'Redis 单机','docker-compose-redis-cluster.yml':'Redis 集群','docker-compose-nginx.yml':'Nginx · OpenResty','docker-compose-nginxui.yml':'Nginx UI','docker-compose-certd.yml':'CertD'}
 // Sections with unambiguous entry names are local to that entry.
 // Other prose stays shared within the service directory.
 const sections={
@@ -280,12 +284,12 @@ const sections={
 }
 function guideFor(d){
   const page=docs[d.guide]
-  if(!d.services)return page
   const file=d.path.split('/').pop()
   const rules=sections[d.path.split('/').at(-2)]
   const key=file.replace(/^docker-compose-/,'').replace(/\.ya?ml$/,'')
   const template=document.createElement('template')
   template.innerHTML=page.html
+  if(!d.services)return {html:page.html,text:template.content.textContent}
   let skip=0
   for(const node of [...template.content.children]){
     if(/^H[1-6]$/.test(node.tagName)){
@@ -299,19 +303,16 @@ function guideFor(d){
   return {html:template.innerHTML,text:template.content.textContent}
 }
 for(const [i,d] of entries.entries()){
-  const guide=docs[d.guide]?.text||''
   if(d.guide)d.manual=guideFor(d)
-  const title=guide.split('\n')[0].replace(/^#+\s*/,'').split(' · ')[0]
-  if(!isDoc(i)){
-    const single=guide.split(/^## \[.*\.ya?ml\]/gm).length===2
-    d.title=titles[name(i)]||((single||!d.services)&&title?title:d.title)
-  }else d.text=docs[d.path].text
+  if(isDoc(i))d.text=docs[d.path].text
   d.title=d.title.replaceAll('`','')
-  d.desc=d.services?d.services.join(' · '):d.path
 }
 const starKey='compose-dock:stars:v2'
+const browseKey='compose-hub:browse'
+let browse='purpose'
 const openGroups=new Set(),stars=new Set()
 try{
+  if(localStorage.getItem(browseKey)==='directory')browse='directory'
   for(const path of JSON.parse(localStorage.getItem(starKey)||'[]')){
     if(byPath.has(path))stars.add(byPath.get(path))
   }
@@ -323,10 +324,18 @@ function toggleStar(i){
   try{localStorage.setItem(starKey,JSON.stringify([...stars].map(i=>entries[i].path)))}catch{}
   render()
 }
+const topicIcons=new Map([
+  ['数据存储','database'],['AI 与推理','ai'],['开发与运维','term'],['自动化与消息','workflow'],
+  ['数据处理','layers'],['网络与网关','network'],['协作与工具','window'],
+  ['应用运行环境','java'],['基础环境','term'],['网站与工具','window']
+])
+const colors=['#2870cf','#087e75','#6559bc','#246b99','#ae5925','#137f91']
 function mark(i){
   if(entries[i].path.startsWith('DockerCompose/redis/'))return '<span class="mark redis"><svg viewBox="0 0 32 32"><path fill="#d4232a" d="M1 17h30v7l-15 7-15-7z"/><path fill="#ff534c" stroke="white" d="M1 20l15-7 15 7-15 7zM1 15l15-7 15 7-15 7zM1 10l15-7 15 7-15 7z"/><path fill="white" d="M8 10l5-2 5 2-5 2zM18 8l4-1 2 2-4 1z"/></svg></span>'
   if(isDoc(i))return icon('file')
-  return `<span class="mark" style="background:${entries[i].services?'#008579':'#2674c7'}">${esc(entries[i].title[0].toUpperCase())}</span>`
+  const d=entries[i],symbol=topicIcons.get(d.category)||'cube'
+  const color=d.groupName==='Node-RED'?'#b42c36':colors[(d.groupName.codePointAt(0)+d.groupName.length)%colors.length]
+  return `<span class="mark" style="background:${color}">${icon(symbol)}</span>`
 }
 function item(i){
   return `<button class="link" onclick="go(${i})">${mark(i)}<span>${esc(entries[i].title)}<small>${esc(entries[i].path)}</small></span></button>`
@@ -353,6 +362,42 @@ function navigationPath(d){
     d.path.replace('KnowledgeBase/','KnowledgeBase/原始笔记/')
 }
 const navigation=tree(entries.map(d=>({path:navigationPath(d)})))
+const folderOf=d=>d.path.slice(0,d.path.lastIndexOf('/'))
+const topicKey=d=>'@'+d.kind+'/'+d.category
+const folders=new Map()
+for(const [i,d] of entries.entries()){
+  if(isDoc(i))continue
+  const folder=folderOf(d)
+  if(!folders.has(folder))folders.set(folder,[])
+  folders.get(folder).push(i)
+  openGroups.add(topicKey(d))
+}
+for(const group of folders.values())group.sort((a,b)=>entries[a].order-entries[b].order)
+function purposeTree(kind){
+  const groups=[...folders.values()].filter(([i])=>entries[i].kind===kind)
+  groups.sort(([a],[b])=>entries[a].groupName.localeCompare(entries[b].groupName,'zh-CN',{numeric:true}))
+  const topics=new Map()
+  for(const group of groups){
+    const label=entries[group[0]].category
+    if(!topics.has(label))topics.set(label,[])
+    topics.get(label).push(group)
+  }
+  // Newly authored categories work without adding a matching icon or menu item.
+  const labels=new Set([...topicIcons.keys(),...topics.keys()])
+  return [...labels].filter(label=>topics.has(label)).map(label=>{
+    const rows=topics.get(label),key=topicKey(entries[rows[0][0]])
+    return `<details data-group="${attr(key)}" ${openGroups.has(key)?'open':''}>
+      <summary><span>${esc(label)}</span><small>${rows.length}</small></summary>
+      ${rows.map(purposeRow).join('')}</details>`
+  }).join('')
+}
+function purposeRow(group){
+  const i=recent.find(n=>group.includes(n))??group[0],d=entries[i]
+  const caption=d.services?d.summary:folderOf(d).slice(d.kind.length+1)
+  return `<button class="leaf ${i===id?'on':''}" title="${attr(folderOf(d)+' · '+d.summary)}" onclick="go(${i})">
+    ${mark(i)}<span>${esc(d.groupName)}<small>${esc(caption||folderOf(d).split('/').pop())}</small></span>
+    ${group.some(n=>stars.has(n))?'★':''}${group.length>1?`<small title="${group.length} 份配置">${group.length}</small>`:''}</button>`
+}
 const categories=Object.keys(kinds).filter(k=>navigation.dirs.has(k)).map(kind=>({
   kind, count:entries.filter(d=>d.kind===kind).length,
   symbol:{Dockerfile:'cube',DockerCompose:'layers',KnowledgeBase:'book'}[kind]
@@ -365,9 +410,20 @@ function topNav(){
   ).join('')+`<button ${workbench?active:''} onclick="openWorkbench()">${icon('ai')}AI 工作台</button>`
 }
 function sideTree(){
-  const kind=entries[id].kind
-  return `<div class="tree-heading">资料目录<button title="全部折叠" aria-label="全部折叠" onclick="collapseGroups()">${icon('collapse')}</button></div>
-    <div class="tree">${branch(navigation.dirs.get(kind),kind+'/')}</div>`
+  const kind=entries[id].kind,purpose=!isDoc(id)&&browse==='purpose'
+  const switcher=isDoc(id)?'资料目录':`<div class="browse" role="group" aria-label="浏览方式">
+    <button aria-pressed="${purpose}" onclick="setBrowse('purpose')">按用途</button>
+    <button aria-pressed="${!purpose}" onclick="setBrowse('directory')">按目录</button></div>`
+  return `<div class="tree-heading">${switcher}<button title="全部折叠" aria-label="全部折叠" onclick="collapseGroups()">${icon('collapse')}</button></div>
+    <div class="tree${purpose?' purpose':''}">${purpose?purposeTree(kind):branch(navigation.dirs.get(kind),kind+'/')}</div>`
+}
+function setBrowse(mode){
+  if(mode===browse)return
+  browse=mode
+  try{localStorage.setItem(browseKey,mode)}catch{}
+  expandSelection()
+  renderSide()
+  revealSelection()
 }
 function selectKind(kind){
   const target=recent.find(i=>entries[i].kind===kind)??(kind==='KnowledgeBase'?byPath.get(manualHome):null)
@@ -421,15 +477,22 @@ function go(i,t=0,push=true){
   refs=[id]
   selectedFile=Math.max(0,entries[i].files?.findIndex(f=>f.example)??0)
   if(innerWidth<=1080)openAI=false
-  let prefix=''
-  for(const label of navigationPath(entries[i]).split('/').slice(0,-1)){
-    prefix+=label+'/'
-    openGroups.add(prefix)
-  }
+  expandSelection()
   $('app').classList.remove('show');m.close()
   if(push)updateURL()
   render();$('view').scrollTop=0
   revealSelection()
+}
+function expandSelection(){
+  if(!isDoc(id)&&browse==='purpose'){
+    openGroups.add(topicKey(entries[id]))
+    return
+  }
+  let prefix=''
+  for(const label of navigationPath(entries[id]).split('/').slice(0,-1)){
+    prefix+=label+'/'
+    openGroups.add(prefix)
+  }
 }
 function revealSelection(){
   const leaf=document.querySelector('#side .leaf.on')
@@ -454,6 +517,10 @@ function closeAI(){openAI=false;workbench=false;render();revealSelection()}
 function render(){
   layout()
   $('nav').innerHTML=topNav()
+  renderSide()
+  view();drawChat()
+}
+function renderSide(){
   const scroll=$('side').querySelector('.tree')?.scrollTop||0
   $('side').innerHTML=workbench?
     '<button class="main" onclick="resetChat()">＋ 新对话</button><hr><small>当前连接的对话</small>'+
@@ -463,7 +530,6 @@ function render(){
     <button onclick="collection('最近浏览',recent)">${icon('clock')}最近浏览</button></div>
     ${sideTree()}<footer><button onclick="handbook()">${icon('book')}分类手册<span class="sp"></span>↗</button></footer>`
   if(!workbench)$('side').querySelector('.tree').scrollTop=scroll
-  view();drawChat()
 }
 
 function availableTabs(){
@@ -480,17 +546,40 @@ function showTab(t){
 function article(path,doc=docs[path]){
   return `<article class="markdown" data-path="${attr(path)}">${doc.html}</article>`
 }
+function overview(d){
+  const group=folders.get(folderOf(d))
+  const variants=group.length===1?'':`<div class="variants" role="group" aria-label="切换配置">${group.map(i=>
+    `<button title="${attr(name(i))}" aria-pressed="${i===id}" onclick="go(${i},tab)">${esc(entries[i].variant)}</button>`
+  ).join('')}</div>`
+  const description=d.description||d.summary
+  const info=`${variants}${description?`<p class="description">${esc(description)}</p>`:''}`
+  if(editing||body(id)!==d.text)return info
+  function fact(symbol,label,values){
+    if(!values.length)return ''
+    const lead=`${icon(symbol)}<span>${label}</span> <b>${esc(values[0])}</b>`
+    if(values.length===1)return `<span>${lead}</span>`
+    return `<details><summary>${lead} <em>+${values.length-1}</em></summary>
+      <div>${values.slice(1).map(value=>esc(value)).join('<br>')}</div></details>`
+  }
+  const images=fact('cube',d.services?'镜像':'基础镜像',d.images)
+  const ports=fact('network',d.services?'端口':'声明端口',d.ports)
+  const services=d.services?`<span>${icon('layers')}服务 <b>${d.services.length}</b></span>`:''
+  const mount=d.mounts===1&&d.files.length===1?'./'+(d.files[0].mount||d.files[0].path):String(d.mounts)
+  const mounts=d.mounts?fact('folder','挂载',[mount]):''
+  return info+`<div class="facts">${images}${ports}${services}${mounts}</div>`
+}
 function view(){
   const d=entries[id]
   const source='https://github.com/selfkit/docker-compose/blob/main/site/_source/'+d.path.split('/').map(encodeURIComponent).join('/')
+  const sourceLink=`<a href="${attr(source)}" title="${attr(d.path)}" target="_blank" rel="noopener noreferrer"><bdi><span>${esc(folderOf(d))}/</span>${esc(name(id))} ↗</bdi></a>`
   const head=`<div class="row title">
-      ${mark(id)}<h1>${esc(d.title)}</h1><span class="pill">${kinds[d.kind]}</span>
+      ${mark(id)}<h1>${esc(d.groupName||d.title)}</h1><span class="pill">${esc(d.category||kinds[d.kind])}</span>
       <button title="收藏" aria-pressed="${stars.has(id)}" onclick="toggleStar(${id})">${icon('star',stars.has(id)?'#ffbc36':'none')}</button>
       <span class="sp"></span>
       ${openAI?'':`<button class="open-assistant" onclick="openAI=true;layout();view()">${icon('ai')}AI 助手</button>`}
     </div>
-    <div class="row source"><a href="${attr(source)}" target="_blank" rel="noopener noreferrer">${esc(d.path)} ↗</a>
-    ${isDoc(id)?download(body(id),name(id)):''}</div>`
+    ${isDoc(id)?`<div class="row source">${sourceLink}${download(body(id),name(id))}</div>`:overview(d)}
+    ${tab?`<div class="row source">${sourceLink}</div>`:''}`
   const tabs=isDoc(id)?'':`<div class="tabs">${[...availableTabs()].map(([n,t])=>`<button onclick="showTab(${n})" class="${n===tab?'on':''}">${t}</button>`).join('')}</div>`
   let content
   if(isDoc(id)){
@@ -502,7 +591,7 @@ function view(){
   else if(tab===3)content=attachments()
   else{
     const cmd=d.services?'docker compose -f '+name(id)+' config --quiet':'docker build -f Dockerfile .'
-    content=codePanel()+`<section class="box"><div class="row"><h3>${icon('term')}　${d.services?'配置校验':'构建命令'}</h3><span class="sp"></span><button onclick="copyText(this)">${icon('copy')}复制</button></div><pre style="padding:0"><code>${esc(cmd)}</code></pre><small>请在文件所在目录执行。公开示例需先补齐本地依赖和参数。</small></section>`
+    content=codePanel(sourceLink)+`<section class="box"><div class="row"><h3>${icon('term')}　${d.services?'配置校验':'构建命令'}</h3><span class="sp"></span><button onclick="copyText(this)">${icon('copy')}复制</button></div><pre style="padding:0"><code>${esc(cmd)}</code></pre><small>请在文件所在目录执行。公开示例需先补齐本地依赖和参数。</small></section>`
   }
   $('view').innerHTML=head+tabs+content
   if(tab===3&&d.files.length)previewFile(selectedFile)
@@ -580,7 +669,7 @@ function searchBox(){
   results();$('query').focus()
 }
 const index=entries.flatMap((d,i)=>{
-  const rows=[[0,d.path,d.text]]
+  const rows=[[0,d.path,[d.category,d.summary,d.description,d.text].filter(Boolean).join('\n')]]
   if(d.guide)rows.push([1,d.guide,d.manual.text])
   for(const path of d.issues||[])rows.push([2,path,docs[path].text])
   for(const f of d.files||[])rows.push([3,f.path,[f.example,...f.targets].join(' ')])
@@ -613,7 +702,7 @@ function openHit(n){
   const walker=document.createTreeWalker($('view'),NodeFilter.SHOW_TEXT)
   while(walker.nextNode()){
     const node=walker.currentNode,pos=node.data.toLowerCase().indexOf(q)
-    if(pos<0||!node.parentElement.closest('article,pre')||node.parentElement.closest('.toc'))continue
+    if(pos<0||!node.parentElement.closest('article,pre,.description,.title,.variants')||node.parentElement.closest('.toc'))continue
     const range=new Range()
     range.setStart(node,pos);range.setEnd(node,pos+q.length)
     const mark=document.createElement('mark')
@@ -638,9 +727,9 @@ function downloadText(button){
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-function codePanel(){
+function codePanel(sourceLink){
 let s=body(id),dirty=s!==entries[id].text
-return `<div class="editor configuration"><div class="tools"><span class="filename">${icon('file')}${esc(name(id))}</span><span class="sp"></span>${editing?'<button onclick="editing=false;view()">完成编辑</button>':diff?'':`<button onclick="editing=true;view();$('editing').focus()">${icon('edit')}<span>编辑</span></button><button onclick="copyText(this)">${icon('copy')}<span>复制</span></button>${download(s,name(id))}`}</div>${editing?`<textarea id="editing" class="edit" spellcheck="false" rows="${Math.max(8,s.split('\n').length)}" oninput="changes[${id}]=this.value">${esc(s)}</textarea>`:'<pre>'+(diff?compare(entries[id].text,s):lines(s))+'</pre>'}</div>
+return `<div class="editor configuration"><div class="tools"><span class="filename">${icon('file')}${sourceLink}</span><span class="sp"></span>${editing?'<button onclick="editing=false;view()">完成编辑</button>':diff?'':`<button onclick="editing=true;view();$('editing').focus()">${icon('edit')}<span>编辑</span></button><button onclick="copyText(this)">${icon('copy')}<span>复制</span></button>${download(s,name(id))}`}</div>${editing?`<textarea id="editing" class="edit" spellcheck="false" rows="${Math.max(8,s.split('\n').length)}" oninput="changes[${id}]=this.value">${esc(s)}</textarea>`:'<pre>'+(diff?compare(entries[id].text,s):lines(s))+'</pre>'}</div>
 <div class="row status"><small>${editing?'浏览器内编辑':dirty?'已修改 · 临时草稿':'公开示例 · '+s.split('\n').length+' 行'}</small><span class="sp"></span>${dirty&&!editing?'<button onclick="diff=!diff;view()">'+(diff?'返回草稿':'对比原文')+'</button><button onclick="delete changes['+id+'];diff=false;view()">恢复原文</button>':''}</div>`
 }
 function askSearch(){let s=$('query').value;m.close();openAI=true;layout();view();$('question').value=s;$('question').focus()}

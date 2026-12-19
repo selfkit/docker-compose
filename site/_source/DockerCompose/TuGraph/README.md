@@ -1,3 +1,10 @@
+---
+name: "TuGraph"
+category: "数据存储"
+summary: "图数据库"
+description: "用节点和边保存实体关系，适合分析用户、设备之间的关联。"
+---
+
 # TuGraph 图数据库 · 操作指南
 
 使用浏览器查看图数据，应用程序可按协议选择 Bolt 或 RPC 端口。

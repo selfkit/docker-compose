@@ -1,3 +1,10 @@
+---
+name: "MinIO"
+category: "数据存储"
+summary: "对象存储"
+description: "搭建兼容 S3 的对象存储，为应用保存图片、附件和备份。"
+---
+
 # MinIO 对象存储 · 操作指南
 
 区分对象存储 API 与管理控制台，客户端应使用 API 端口。

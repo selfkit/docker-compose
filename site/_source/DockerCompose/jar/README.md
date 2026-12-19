@@ -1,3 +1,10 @@
+---
+name: "JAR"
+category: "开发与运维"
+summary: "运行 Java 应用"
+description: "把已有的 JAR 包、依赖和配置挂入容器，直接运行 Java 后端。"
+---
+
 # Java 应用 · 操作指南
 
 先准备应用 JAR、依赖与挂载目录，再启动服务。镜像制作见 [Java 镜像构建](../../Dockerfile/jar/README.md)。

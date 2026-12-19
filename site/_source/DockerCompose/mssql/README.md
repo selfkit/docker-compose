@@ -1,3 +1,10 @@
+---
+name: "SQL Server"
+category: "数据存储"
+summary: "关系数据库"
+description: "运行 SQL Server 2022，用于 SQL Server 应用联调和查询验证。"
+---
+
 # Microsoft SQL Server · 操作指南
 
 （敏感参数已省略）

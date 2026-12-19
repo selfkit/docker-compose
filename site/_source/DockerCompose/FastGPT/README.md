@@ -1,3 +1,10 @@
+---
+name: "FastGPT"
+category: "AI 与推理"
+summary: "知识库问答"
+description: "搭建基于知识库的问答服务，连接模型接口、向量库和文档数据库。"
+---
+
 # FastGPT 与 pgvector · 操作指南
 
 先检查数据库和模型服务是否就绪，再在 OneAPI 添加模型并从 FastGPT 验证调用。

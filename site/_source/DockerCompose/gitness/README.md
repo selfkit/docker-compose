@@ -1,3 +1,10 @@
+---
+name: "Gitness"
+category: "开发与运维"
+summary: "代码托管"
+description: "搭建私有 Git 仓库，通过网页浏览代码或用 SSH 推送变更。"
+---
+
 # Gitness · 操作指南
 
 （敏感参数已省略）

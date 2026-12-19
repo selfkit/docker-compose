@@ -1,3 +1,10 @@
+---
+name: "Excalidraw"
+category: "协作与工具"
+summary: "协作白板"
+description: "在浏览器里画系统架构图、流程图和手绘草图。"
+---
+
 # Excalidraw 白板 · 操作指南
 
 通过宿主机 5000 端口打开白板。配置中的服务名为 `mysql`。

@@ -95,7 +95,14 @@ async function main() {
     await send("Network.enable");
     await dims(1440,900,false);
     await send("Page.navigate",{url:origin+base+"/"});
-    await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Desktop UI did not render");
+    await until(()=>run("document.querySelector('h1')?.textContent === 'Redis'"),"Desktop UI did not render");
+    assert.equal(await run("document.querySelector('.purpose .leaf.on').innerText.includes('内存缓存')"),true);
+    assert.equal(await run("document.querySelector('.variants [aria-pressed=true]').textContent"),"单机版");
+    assert.equal(await run("document.querySelector('.facts').innerText.includes('redis:6.2.6')"),true);
+    await run("document.querySelector('.variants button:last-child').click()");
+    assert.equal(await run("name(id)==='docker-compose-redis-cluster.yml' && refs[0]===id && entries[id].services.length===3 && location.hash.includes('redis-cluster')"),true);
+    assert.equal(await run("document.querySelector('.purpose .leaf.on>small').textContent"),"2");
+    await run("document.querySelector('.variants button:first-child').click()");
     assert.equal(await run("document.styleSheets.length"),1);
     await until(()=>run("document.querySelector('.brand img').naturalWidth > 0"),"Docker icon did not load");
     assert.equal(await run("document.querySelector('.brand').textContent"),"Compose Hub");
@@ -103,8 +110,19 @@ async function main() {
     for(const kind of ['Dockerfile','KnowledgeBase','DockerCompose']){
       await run(`document.querySelector('#nav [data-kind="${kind}"]').click()`);
       assert.equal(await run("document.querySelector('#nav [aria-current]').dataset.kind"),kind);
+      if(kind!=='KnowledgeBase'){
+        assert.equal(await run("document.querySelectorAll('.purpose .leaf').length"),await run(`new Set(entries.filter(d=>d.kind==='${kind}').map(folderOf)).size`));
+        if(kind==='Dockerfile'){
+          assert.equal(await run("document.querySelector('.facts').innerText.includes('centos:7.6.1810')"),true);
+          assert.equal(await run("document.querySelector('h1').textContent"),'Java 8 + OpenResty');
+        }
+        await run("document.querySelector('.browse button:last-child').click()");
+        assert.equal(await run("document.querySelector('.tree .leaf.on').title===entries[id].path"),true);
+      }
       assert.equal(await run("document.querySelectorAll('#side .leaf').length"),await run(`entries.filter(d=>d.kind==='${kind}').length`));
+      if(kind==='Dockerfile')await run("document.querySelector('.browse button:first-child').click()");
       if(kind==='KnowledgeBase'){
+        assert.equal(await run("document.querySelector('.browse')"),null);
         assert.equal(await run("entries[id].path === manualHome && !!$('view').querySelector('.markdown table')"),true);
         const broken=await run(`Object.keys(docs).filter(p=>p.startsWith(manualRoot)).flatMap(p=>{
           const doc=new DOMParser().parseFromString(docs[p].html,'text/html')
@@ -121,7 +139,7 @@ async function main() {
         assert.equal(await run("$('view').querySelector('.note button').click();entries[id].path===manualHome"),true);
       }
     }
-    await run("document.querySelector('#side .tree-heading button').click()");
+    await run("document.querySelector('#side [aria-label=全部折叠]').click()");
     assert.equal(await run("document.querySelector('#side details[open]')"),null);
     for(const service of ["teamcity","mysql"]){
       const folder = `document.querySelector('#side details[data-group="DockerCompose/${service}/"]')`;
@@ -132,6 +150,9 @@ async function main() {
       assert.equal(await run(`${folder}.querySelector('.leaf.on').textContent`),service+".yml");
     }
     assert.equal(await run("entries[id].title"),"MySQL");
+    await run("document.querySelector('.browse button:first-child').click(); searchBox(); $('query').value='流程自动化'; results(); $('hits').children[0].click()");
+    assert.equal(await run("entries[id].title==='Node-RED' && document.querySelector('.facts').textContent.includes('1880:1880')"),true);
+    assert.equal(await run("showTab(1); !document.querySelector('.markdown').innerText.includes('category:')"),true);
     await run("go(redis)");
     assert.equal(await run("showTab(1); $('view').innerText.includes('docker-compose-redis.yml') && !$('view').innerText.includes('docker-compose-redis-cluster.yml')"), true);
     assert.equal(await run("body(redis).includes('redis:6.2.6') && !body(redis).includes('redis:7-alpine')"),true);
@@ -201,7 +222,7 @@ async function main() {
     assert.equal(await run("body(redis).trim()"),"services: {}");
     await dims(390,844,true);
     await send("Page.reload");
-    await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Mobile UI did not render");
+    await until(()=>run("document.querySelector('h1')?.textContent === 'Redis'"),"Mobile UI did not render");
     assert.equal(await run("config?.model==='test-model' && chat.length===4 && chat[0].done && answerBlocks.get(chat[0]).length===1"),true);
     assert.equal(await run("JSON.stringify(localStorage).includes('local-test')"),false);
     await run("settings(false,true); $('profileName').value='备用';$('endpoint').value=location.origin+'"+base+"/v1';$('model').value='another';$('key').value='second-secret';$('apiForm').requestSubmit()");

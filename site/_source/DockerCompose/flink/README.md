@@ -1,3 +1,10 @@
+---
+name: "Flink"
+category: "数据处理"
+summary: "流式计算"
+description: "运行实时计算任务，通过 Dinky 编写、提交和管理 Flink 作业。"
+---
+
 # Flink 与 Dinky · 操作指南
 
 将 Flink 任务管理与 Dinky 控制台一起部署。先核对插件、依赖库及数据库目录。

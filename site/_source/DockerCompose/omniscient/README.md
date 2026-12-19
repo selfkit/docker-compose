@@ -1,3 +1,10 @@
+---
+name: "Omniscient"
+category: "网络与网关"
+summary: "应用网关"
+description: "为应用统一接收和转发请求，按挂载的网关配置选择后端。"
+---
+
 # Omniscient 网关 · 操作指南
 
 核对网关配置和应用地址后，从宿主机 3000 端口验证服务。

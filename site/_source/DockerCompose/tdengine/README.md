@@ -1,3 +1,10 @@
+---
+name: "TDengine"
+category: "数据存储"
+summary: "时序数据库"
+description: "存储和分析传感器、设备及监控系统产生的时序数据。"
+---
+
 # TDengine · 操作指南
 
 按客户端协议核对端口和数据目录。该配置把服务命名为 `teamcity`。

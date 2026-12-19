@@ -67,6 +67,41 @@ nav .on small {color:inherit;background:var(--tint)}
 .tree .leaf.on {color:var(--blue);background:var(--tint);font-weight:600;box-shadow:inset 3px 0 var(--blue)}
 .tree span {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tree :focus-visible {outline-offset:-2px;outline-width:1px}
+/* Purpose navigation shares the same compact sidebar as the source tree. */
+.tree-heading:has(.browse) {padding:4px 2px 6px}
+.browse {display:flex;padding:2px;border-radius:8px;background:var(--line)}
+#side .browse button {padding:3px 14px;border-radius:6px}
+#side .browse [aria-pressed=true] {background:var(--bg);color:var(--blue);font-weight:600;box-shadow:0 1px 3px #19263e12}
+.purpose details+details {margin-top:4px}
+.purpose summary {font-size:12px;color:var(--sub);font-weight:600}
+.purpose summary:after {order:-1;margin:0 4px 0 1px}
+.purpose summary small,.purpose .leaf>small {background:var(--line);color:var(--sub);font:500 11px/17px system-ui;text-align:center;border-radius:6px;min-width:18px}
+#side .tree.purpose .leaf {height:44px;gap:9px;padding:0 9px;border-radius:6px;font-weight:600}
+#side .purpose .mark {width:28px;height:28px;border-radius:7px}
+#side .purpose .mark svg {color:white}
+#side .purpose .redis svg {width:100%;height:100%}
+.purpose .leaf span small {display:block;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.purpose .leaf.on small {color:inherit}
+.purpose .leaf.on>small {background:var(--bg)}
+.title .mark:not(.redis) svg {width:21px;height:21px}
+.description {margin:10px 0 7px;line-height:1.75;overflow-wrap:anywhere}
+.variants {display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.variants button {font-size:12px;padding:4px 10px;border:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}
+.variants [aria-pressed=true] {color:var(--blue);font-weight:600;border-color:currentColor;background:var(--tint)}
+.facts {display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 18px;margin:8px 0;font-size:12px;color:var(--sub)}
+.facts>span,.facts summary {display:flex;align-items:center;gap:5px;line-height:20px}
+.facts details,.facts>span {min-width:0;overflow-wrap:anywhere}
+.facts svg {width:15px;height:15px}
+.facts span span,.facts summary span {flex:none}
+.facts b {font-weight:550;color:var(--ink);min-width:0}
+.facts em {font-style:normal;background:var(--tint);color:var(--blue);padding:0 4px;border-radius:4px}
+.facts summary::-webkit-details-marker {display:none}
+.facts details div {padding-left:20px;color:var(--ink)}
+.facts details[open] em {display:none}
+.configuration .filename {flex:1;min-width:0}
+.configuration .tools .sp {display:none}
+.configuration .filename a {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:4px 0;direction:rtl;text-align:left}
+.configuration .filename a:hover {text-decoration:underline}
 .link span,.history,.source,.title h1,#preview {overflow-wrap:anywhere;min-width:0}
 #side .history,.link {width:100%;text-align:left;justify-content:flex-start;white-space:normal;line-height:1.5;gap:7px;padding:8px}
 .source a,.markdown a {display:inline;white-space:normal;padding:0;color:var(--blue);overflow-wrap:anywhere}
@@ -110,7 +145,7 @@ mark {background:#ffdc83;color:#17253b}
   .configuration>pre i {margin-left:-33px;width:24px;margin-right:9px;padding-right:6px}
   .configuration>pre:has(.plus,.minus) {padding-left:12px}
   .configuration>.tools {padding:4px 6px;gap:0;flex-wrap:nowrap}
-  .configuration>.tools .sp {display:none}
+  .configuration .filename bdi span {display:none}
   .configuration>.tools button span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .configuration>.tools button {min-width:36px;min-height:36px;padding:5px}
 

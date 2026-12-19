@@ -1,3 +1,35 @@
+---
+name: "Windows"
+category: "开发与运维"
+summary: "开发组件"
+description: "为 Windows 上的开发和联调准备数据库、注册中心、网关等组件。"
+variants:
+  docker-compose-cloud.yml:
+    name: "微服务开发环境"
+    description: "组合数据库、缓存、服务注册与消息队列，供多个微服务联调。"
+  docker-compose-dataease.yml:
+    name: "DataEase 数据库"
+    description: "为 DataEase 准备 MySQL 数据库，需另行接入应用。"
+  docker-compose-dinky.yml:
+    name: "Dinky 控制台"
+    description: "使用 Dinky 管理和调试 Flink 任务，并为控制台提供数据库。"
+  docker-compose-knife4j.yml:
+    name: "Knife4j 接口文档"
+    description: "在浏览器中查看并调试应用提供的 API。"
+  docker-compose-logstash.yml:
+    name: "Logstash 数据同步"
+    description: "配置数据采集管道，将来源数据解析后写入目标系统。"
+  docker-compose-nacos.yml:
+    name: "Nacos 注册中心"
+    description: "集中管理服务注册、发现和应用配置。"
+  docker-compose-perter-basics-module.yml:
+    name: "基础组件组合"
+    description: "为项目联调准备 MySQL、Redis、MinIO 等基础服务。"
+  docker-compose-shenyu.yml:
+    name: "ShenYu 网关"
+    description: "同时运行 API 网关和管理端，集中维护转发规则。"
+---
+
 # Windows 开发组件 · 操作指南
 
 按项目选择基础组件、服务治理或数据同步入口。部分挂载依赖 Windows 宿主机路径。

@@ -1,3 +1,17 @@
+---
+name: "Redis"
+category: "数据存储"
+summary: "内存缓存"
+description: "为应用提供内存缓存，保存会话和临时数据。"
+variants:
+  docker-compose-redis.yml:
+    name: "单机版"
+    description: "用一个 Redis 实例保存缓存、会话和临时数据，适合本地开发与功能联调。"
+  docker-compose-redis-cluster.yml:
+    name: "集群版"
+    description: "用多个节点分摊数据，适合验证分片和客户端的集群连接行为。"
+---
+
 # Redis 单机与集群 · 操作指南
 
 单机使用 `conf/redis.conf`。集群使用 `cluster/node1` 至 `node3` 下各自的配置，首次启动后还需要创建集群。
