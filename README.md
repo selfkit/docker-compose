@@ -4,6 +4,18 @@
 
 Docker Compose 示例、Dockerfile、配套配置和运维手册，以及用于浏览资料的 Jekyll 静态站。站点从公开资料生成导航、详情和全文搜索，AI 助手可由浏览器直连 OpenAI 兼容接口。
 
+## 我要新增什么
+
+| 目标 | 从这里开始 |
+| --- | --- |
+| 新服务或同一服务的另一套配置 | [新建 Compose 入口和操作文档](site/README.md#新建-compose-服务) |
+| 新的镜像构建示例或知识库文章 | [新建 Dockerfile](site/README.md#新建-dockerfile) · [新建知识库文章](site/README.md#新建知识库文章) |
+| 把本地修改发布到网站 | [审核文件、更新清单并发布](site/README.md#审核与发布) |
+| 新的 AI 模型、服务商或对话 | [新增或切换 AI 连接](#新增或切换-ai-连接) · [新建对话](#新建对话) |
+| 给站点增加快捷提问、接口协议或一级分类 | [扩展站点功能](site/README.md#扩展站点功能) |
+
+## 仓库目录
+
 | 目录 | 用途 |
 | --- | --- |
 | [site/](site/) | Jekyll 页面、前端资源和目录生成插件 |
@@ -57,7 +69,7 @@ site/_source/
 
 - **组跟着原目录走。** Dockerfile 在自己的构建目录下显示；Compose 同目录的多份 YAML 各自是一个可打开的入口，不拼成一份。目录既可以直接有文件，也可以继续有子组。导航只显示有入口或有子入口的目录；纯附件目录在详情的「关联文件」里展开。
 - **沿用实际结构。** [2024framework](site/_source/DockerCompose/2024framework/) 保持一个组合目录，内部各容器不是额外的部署入口。[Windows](site/_source/DockerCompose/Windows/) 和 [linux](site/_source/DockerCompose/linux/) 作为原有目录组保留，不做一级类型，也不凭目录名推断兼容性。新内容仍优先放到同服务目录；平台差异小就写到操作文档，需要不同配置才并排加 YAML。通过源文件或说明确认差异，不从文件名擅自合并。
-- **主文件和附件分开识别。** 有顶层 `services` 映射的是 Compose 候选；纯 `include` 入口、合并覆盖文件等由显式规则确认。普通应用 YAML、JSON、CONF 和辅助脚本不能因为存在于组里就变成启动入口。Dockerfile 保留其构建上下文；知识库用原目录下的 Markdown 做页面，包括知识库首页、各级 `README.md` 和 `问题.md`，每个 Markdown 文件都是一篇独立文章，脚本不进入导航。
+- **按文件内容识别入口。** `DockerCompose/` 下的 YAML 必须有顶层 `services` 映射。只有 `include` 的文件不会生成入口，含 `services` 的覆盖文件会单独显示。Dockerfile 保留其构建上下文。知识库中每个 `.md` 文件都是独立文章，包括各级 `README.md` 和 `问题.md`。
 
 ### 文件详情：三种类型各用自己的模板
 
@@ -81,12 +93,40 @@ site/_source/
 
 ## AI 助手
 
-1. 通过 HTTPS 或本机预览打开站点，点击 **API 设置**。选择 OpenAI Chat Completions，填写服务商的 Base URL（例如 `https://api.openai.com/v1`）、模型 ID 和个人 API Key。也可填写完整的 `/chat/completions` 地址，发送前请核对表单下方的 POST 地址。
-2. 点击 **测试连接** 发出一次简短的真实请求，成功后点击 **保存连接**。测试和聊天均可能计费。第三方接口须允许本站跨域 POST，并允许 `Authorization` 和 `Content-Type` 请求头。HTTPS 站点之外仅允许本机回环 HTTP 接口。
-3. 在侧栏或 AI 工作台提问。发送前检查引用，当前文件可能包含你编辑的草稿。可以移除引用后普通聊天。追问会带上之前成功轮次的问题、引用和回答。要移除历史上下文，请新建对话。Enter 发送，Shift + Enter 换行。
-4. **导出 JSON** 默认不含密钥。勾选包含密钥会导出明文文件，请勿分享、提交或放入站点目录。**导入 JSON** 仅回填设置，确认服务地址和模型后再保存。
+### 新增或切换 AI 连接
 
-浏览器直接请求所填服务，无后端代管密钥。请使用个人受限密钥，不在公开页面预置共享密钥。默认刷新即清除配置和会话；勾选保留连接后，密钥以明文保存在本标签页的 `sessionStorage` 中，清除配置可删除。模型生成的代码需自行审核，对比和应用只修改当前页面的临时草稿。
+**每个标签页同时使用一套连接。** 同一服务换模型只需改模型 ID。要保留多套连接，可分别导出 JSON 文件，按服务商和模型命名。兼容下列协议的服务无需修改代码或重新发布。
+
+1. 通过 [Compose Hub](https://docker.tannn.cn/) 或本机预览打开 **API 设置**。已有配置时，先按需 **导出 JSON**。未配置就发送会打开设置框，已输入的问题会保留。
+2. 先选协议和地址，再填写服务商提供的完整模型 ID 和个人 API Key，密钥无需加 `Bearer`。切换协议或编辑地址会清空表单中的密钥。
+3. 核对表单里的 **POST** 地址，点击 **测试连接**。这会向所选模型发送“仅回复 OK”，测试和聊天均可能计费。成功后点击 **保存连接**，再发送问题。更换地址或协议并保存会清空对话历史。
+
+| 协议 | API 地址示例 | 最终请求路径 |
+| --- | --- | --- |
+| OpenAI · Chat Completions | `https://api.openai.com/v1` | `/v1/chat/completions` |
+| OpenAI 兼容网关 | `https://api.example.com/proxy/v1` | `/proxy/v1/chat/completions` |
+| Claude · Messages | `https://api.anthropic.com/v1/messages` | 按所填完整地址请求 |
+
+OpenAI 也可直接填写以 `/chat/completions` 结尾的完整地址。远程接口使用 HTTPS，本机 `localhost` 和 `127.0.0.1` 可使用 HTTP。连接失败时先检查地址、模型和密钥。浏览器跨域请求需要服务商允许当前站点来源、POST 和对应的请求头，OpenAI 兼容服务需允许 `Authorization` 和 `Content-Type`。
+
+**用文件新建连接**时，将下面内容保存为本地 `my-model.json`，替换地址和模型 ID。点 **导入 JSON** 后核对地址，补填密钥，再测试和保存。导入只回填表单，不发请求。Claude 配置使用 `"protocol": "claude"` 和完整 Messages 地址。
+
+```json
+{
+  "version": 1,
+  "protocol": "openai",
+  "url": "https://api.example.com/v1",
+  "model": "REPLACE_ME"
+}
+```
+
+浏览器直连服务商，请使用个人受限密钥。默认导出不含密钥，刷新后清除连接和会话。勾选保留连接会将密钥明文写入本标签页的 `sessionStorage`，可用 **清除配置** 删除。勾选导出密钥会在 JSON 中明文写入 `key`，请勿分享或提交到仓库。
+
+### 新建对话
+
+1. 打开要询问的资料，在 **AI 助手** 点 **＋**，或在 **AI 工作台** 点 **新对话**。新对话默认引用当前文件，包括临时编辑内容。普通聊天可点引用旁的 **×** 移除文件。
+2. 用 **引用资料** 添加其他文件，核对内容后按 Enter 发送，Shift + Enter 换行。追问会带上之前成功轮次的问题、引用和回答。移除当前引用不会删除历史内容，要彻底切换上下文请新建对话。
+3. 只引用一份 Compose 或 Dockerfile 时，可要求模型“给出完整文件，用标注 yaml 或 dockerfile 的代码块返回”。点 **对比草稿** 检查差异，再决定是否 **应用到临时草稿**。要新增独立入口，请下载代码，按[新增资料流程](site/README.md#增加或更新资料)另存、审核并发布。网页不会写回仓库。
 
 ## 本地预览
 

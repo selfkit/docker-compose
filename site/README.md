@@ -20,20 +20,158 @@
 
 ## 增加或更新资料
 
-1. 在 `_source/DockerCompose/`、`_source/Dockerfile/` 或 `_source/KnowledgeBase/` 下按目录分组。Compose 入口需要顶层 `services` 映射。构建文件名为 `Dockerfile`，知识库每份 Markdown 是一篇文章。
-2. 组内操作或使用文档命名为 `README.md`。多个 YAML 共用文档时，使用 `## [文件名.yml](文件名.yml)` 分隔启动步骤。问题文档用 `ISSUES.md` 或 `文件名.ISSUES.md`。没有对应内容的栏目自动隐藏。
-3. 先检查正文和代码块，移除密码、令牌、真实连接和其他私有信息。只将已审核的资料加入 Git 暂存区。清单按工作区内容计算，请勿混入尚未审核的修改。
-4. 在仓库根目录运行以下命令，检查清单差异后将清单与资料一起提交。修改后重新构建，默认的 Jekyll 监听器可能忽略 `_source`。
+**新增服务、镜像或文章只需改 `site/_source/` 和公开清单。** 顶部分类数量、左侧目录、搜索和 AI 引用列表会在构建后更新。分类手册里的链接和入口数由人维护，需要在对应分类的 `README.md` 里同步修改。
 
-```sh
-cd site
-bundle exec ruby -rjekyll -r./_plugins/catalog -e 'puts Dock.manifest(Dock.documents(Pathname("_source").realpath))' > ../tools/site/public.sha256
-git diff -- ../tools/site/public.sha256
-bundle exec jekyll build
-python3 ../tools/site/check-pages-output.py _site
+按需要选一个例子，最后统一做[审核与发布](#审核与发布)。文件名区分大小写。先按[本地预览](#本地预览)装好依赖，再回到仓库根目录。审核需要 Python 3，检查 Compose 配置还需安装 Docker Compose。
+
+### 新建 Compose 服务
+
+以新增 `web-demo` 为例。在 IDE 中新建目录 `site/_source/DockerCompose/web-demo/`，将下面两段分别保存为同目录的两个文件。
+
+**① 主文件 `docker-compose-web-demo.yml`**。支持 `.yml` 和 `.yaml`，顶层 `services` 下按服务名分组。左侧显示为 `web-demo → web-demo.yml`。
+
+```yaml
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8088:80"
 ```
 
-清单校验覆盖公开目录下的所有 Git 跟踪文件。未跟踪的本机资料不参与构建，未批准的变动会使构建失败。**清单中的正文可被所有站点访客读取。** 站点不会读取相邻私有工作树。关联面板提供的配置示例来自插件，独立于真实配置。
+**② 操作文档 `README.md`**。二级标题的链接文字和目标都写完整文件名，包含扩展名。
+
+````markdown
+# Web 示例 · 操作指南
+
+在当前目录运行命令。示例仅监听本机 8088 端口。
+
+## [docker-compose-web-demo.yml](docker-compose-web-demo.yml)
+
+```sh
+docker compose -f docker-compose-web-demo.yml config --quiet
+docker compose -f docker-compose-web-demo.yml up -d
+docker compose -f docker-compose-web-demo.yml ps
+```
+
+访问 http://127.0.0.1:8088/ 查看默认页面。
+````
+
+要让分类手册也能跳转，在 [DockerCompose/README.md](./_source/DockerCompose/README.md) 的服务组表格中加一行。
+
+```markdown
+| [Web 示例](web-demo/README.md) | 1 | 本机 8088 端口的静态站点 |
+```
+
+**同一服务增加第二套配置**时，在原目录并排添加 `docker-compose-web-demo-dev.yml`，在同一份 `README.md` 追加 `## [docker-compose-web-demo-dev.yml](docker-compose-web-demo-dev.yml)` 和对应步骤。共用说明写在第一个二级标题之前。切换文件时，站点会按标题过滤其他入口的操作步骤。可参考 [Nginx 多入口示例](./_source/DockerCompose/nginx/README.md)。
+
+| 可选内容 | 放在哪里 |
+| --- | --- |
+| 整组共用的排障说明 | 同目录的 `ISSUES.md` |
+| 仅开发版的排障说明 | 同目录的 `docker-compose-web-demo-dev.ISSUES.md`，去掉 YAML 扩展名后再加后缀 |
+| 关联文件路径 | 在 YAML 的 `volumes` 中声明相对挂载，如 `./conf:/etc/nginx/conf.d:ro`。需要展示脱敏示例正文时，在[插件](./_plugins/catalog.rb)的 `EXAMPLES` 中单独编写 |
+
+不要把真实的 `.env`、证书、数据库文件或挂载目录一起加入 Git。普通配置 YAML 或只有 `include` 的 YAML 无法生成入口，放入公开清单会导致产物校验失败。
+
+### 新建 Dockerfile
+
+在 `site/_source/Dockerfile/hello/` 下新建名为 `Dockerfile` 的文件，无扩展名。需要多个版本时，每个版本建一个子目录，分别放入自己的 `Dockerfile`。
+
+```dockerfile
+FROM alpine:3.21
+CMD ["echo", "Hello Compose Hub"]
+```
+
+在同目录的 `README.md` 写明构建上下文、命令和预期输出。组内问题放在同目录 `ISSUES.md`，通用问题由 [Dockerfile/ISSUES.md](./_source/Dockerfile/ISSUES.md) 提供。可参考 [Java 镜像说明](./_source/Dockerfile/jar/README.md)。
+
+```markdown
+# Hello 示例镜像
+
+在当前目录执行 `docker build -t hello-demo .`，再执行 `docker run --rm hello-demo`，应输出 Hello Compose Hub。
+```
+
+### 新建知识库文章
+
+直接新建 `site/_source/KnowledgeBase/Docker/Compose/配置校验.md`。目录决定层级，首个 Markdown 标题作为文章名，不需要 Jekyll 文件头。这里的 `README.md` 也是独立文章。
+
+```markdown
+# 如何校验 Compose 配置
+
+在配置文件所在目录运行 `docker compose -f compose.yaml config --quiet`。命令成功时没有输出，不会启动容器。
+```
+
+### 审核与发布
+
+**1. 检查文件，按路径暂存。** 以下命令从仓库根目录执行。三组示例只执行自己创建的那一组。第一组含分类手册更新，`config --quiet` 只检查 Compose 配置。新增问题文档、修改其他手册时也要暂存相应文件。
+
+```sh
+# Compose
+docker compose -f site/_source/DockerCompose/web-demo/docker-compose-web-demo.yml config --quiet
+git add -- site/_source/DockerCompose/web-demo/docker-compose-web-demo.yml site/_source/DockerCompose/web-demo/README.md site/_source/DockerCompose/README.md
+
+# Dockerfile
+git add -- site/_source/Dockerfile/hello/Dockerfile site/_source/Dockerfile/hello/README.md
+
+# 知识库
+git add -- site/_source/KnowledgeBase/Docker/Compose/配置校验.md
+```
+
+```sh
+git status --short -- site/_source
+git diff --cached -- site/_source
+git diff -- site/_source
+```
+
+**2. 更新公开清单。** 先核对暂存内容已脱敏，最后一条命令应无输出。插件通过 Git 获取文件名，再读取磁盘正文。未跟踪的文件不会入站，部分暂存会导致清单和提交内容不一致。重命名、修改和删除资料后也要执行此步。只改站点代码或仓库根目录说明时，无需更新清单。
+
+```sh
+(
+  cd site &&
+  bundle exec ruby -rjekyll -r./_plugins/catalog -e '
+    files = Dock.documents(Pathname("_source").realpath)
+    File.write("../tools/site/public.sha256", Dock.manifest(files))
+  '
+)
+git diff -- tools/site/public.sha256
+```
+
+**3. 构建并验收。** 清单差异应只涉及本次审核的文件。构建和校验都成功后启动预览。若已有预览进程，先停止再启动，避免忽略 `_source` 的变化。
+
+```sh
+(cd site && bundle exec jekyll build) &&
+python3 tools/site/check-pages-output.py site/_site &&
+(cd site && bundle exec jekyll serve)
+```
+
+打开 http://127.0.0.1:4000/。以 Web 示例为例，展开 **Docker Compose → web-demo → web-demo.yml**，核对 YAML 和操作文档。搜索 `8088` 找到新入口，再打开 **引用资料** 检查能否选中。按 Ctrl+C 结束预览。
+
+**4. 提交并发布。** 本例在 `main` 分支执行。先将清单与资料一起暂存，检查所有待提交文件，按实际内容修改提交说明。
+
+```sh
+git add -- tools/site/public.sha256
+git diff --cached --stat
+git diff --cached --check
+git commit -m "新增 Web 示例和操作指南"
+git push github main
+```
+
+推送后打开 [Compose Hub Pages](https://github.com/selfkit/docker-compose/actions/workflows/pages.yml)，选择 **Run workflow → main**，勾选 **publish** 并运行。普通推送不发布。等 `deploy` 成功后，在[线上站点](https://docker.tannn.cn/)搜索新文件名复核。
+
+| 遇到的问题 | 检查方法 |
+| --- | --- |
+| 本地目录没有新文件 | 用 `git ls-files -- site/_source` 检查路径和大小写，确认文件已暂存，重新构建 |
+| 提示“公开资料清单已变化” | 核对是否有未暂存修改，检查脱敏结果后重新生成并提交清单 |
+| 出现 `Catalog differs from the approved public sources` | 检查 YAML 是否有顶层 `services`、Dockerfile 是否放在正确分类中 |
+| 线上仍为旧内容 | 检查 GitHub 分支、工作流对应的提交和 `deploy` 状态，确认已勾选 `publish` |
+
+## 扩展站点功能
+
+| 想增加的功能 | 修改位置与验收 |
+| --- | --- |
+| 一条 AI 快捷提问 | 在 [dock.js](assets/js/dock.js) 的 `suggestions()` 中追加按钮标题和图标，在 `ask(n)` 的相同位置追加提示词。分别打开配置和知识库，确认点击后填入正确问题，未配置时保留输入并提示设置。 |
+| 一种新的 AI 接口协议 | 先确认服务商能否直接使用[现有连接](../README.md#新增或切换-ai-连接)。协议不同才需要改代码。在 [dock.js](assets/js/dock.js) 的 `protocols`、`settings()`、`checkBackup()` 添加预设、选项和导入规则，在 [ai-client.js](assets/js/ai-client.js) 处理请求地址、鉴权、消息体、流式与普通回复。用本机测试接口验证连接、追问、停止和备份恢复。 |
+| 第四个顶部资料分类 | 现有三类中的子目录会自动出现。新增一级分类需在 [catalog.rb](./_plugins/catalog.rb) 的 `documents` 和 `catalog` 中定义允许的路径和入口规则，在 [dock.js](assets/js/dock.js) 中补充 `kinds`、`categories`、详情与分类手册，并更新[浏览器测试](../tools/site/browser-smoke.cjs)中的分类数量与切换断言。 |
+
+修改代码后按[站点工具说明](../tools/site/README.md#验证站点)运行测试。如果新增了需要发布的脚本或样式文件，还要在[页面模板](./_layouts/default.html)中引用，并在[产物校验](../tools/site/check-pages-output.py)中明确列出文件和新增目录。
 
 ## 浏览器行为
 
