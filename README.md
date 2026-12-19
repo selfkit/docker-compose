@@ -17,11 +17,22 @@
 
 ## 一键新增资料
 
-在 **Git 仓库根目录** 使用 Python 3.9 或更高版本，无需安装 Python 依赖。按需要选一条运行，`--title` 可省略。查看帮助用 `python3 tools/site/new.py --help`。
+在 **Git 仓库根目录** 使用 Python 3.9 或更高版本，无需安装 Python 依赖。比如新建 PostgreSQL 服务，运行以下命令。
+
+```sh
+python3 tools/site/new.py compose postgres
+```
+
+按提示填写 **显示名称 → 用途分类 → 简短用途 → 功能简介**。例如依次填 `PostgreSQL`、`数据存储`、`关系数据库`、`为开发环境提供可持久化的 SQL 数据库。`。分类可以选已有编号，也可以直接输入新名称。回车跳过分类会归入「其他」。
+
+脚本把这四项写入同目录的 `README.md`。以后只需改这一处，左侧分组、详情简介和用途搜索会在构建时更新。**模板里的服务只是占位示例**，例如创建 `postgres` 后仍需把示例 Nginx 换成实际的 PostgreSQL 配置和操作步骤。
+
+下面是其他常用命令。已提供的字段会跳过提问。自动化环境可用 `--no-input` 跳过全部提问，标准输入不是终端时也会跳过。查看完整参数用 `python3 tools/site/new.py compose --help`。
 
 ```sh
 # 新服务，生成 DockerCompose/web-demo/docker-compose-web-demo.yml 和 README.md
-python3 tools/site/new.py compose web-demo --title "Web 示例"
+python3 tools/site/new.py compose web-demo --title "Web 示例" --category "网络与网关" \
+  --summary "静态网站" --description "在本机预览静态页面。" --no-input
 
 # 同一服务再加一套配置，生成 docker-compose-web-demo-dev.yml
 python3 tools/site/new.py compose web-demo --variant dev
@@ -37,7 +48,7 @@ python3 tools/site/new.py article "现场排障/磁盘排查" --title "如何定
 
 ### 编辑、验证和发布
 
-1. 替换模板中的镜像、参数、操作和验收方法。新增变体时，按脚本提示在原有 `README.md` 中补上 `## [docker-compose-web-demo-dev.yml](docker-compose-web-demo-dev.yml)` 及使用步骤。目录和搜索自动生成，分类手册里的推荐链接手动维护。
+1. 替换模板中的镜像、参数、操作和验收方法。新增变体会保留原有 `README.md`，按脚本提示补上 `## [docker-compose-web-demo-dev.yml](docker-compose-web-demo-dev.yml)` 及使用步骤。需要自定义「默认版」「开发版」等名称时，参考[多配置写法](site/README.md#同一服务的多套配置)。分类手册里的推荐链接按需补充。
 2. 检查变动，去掉密钥和私有信息。用 `sync` 刷新本次审核过的文件。下面以只新增第一条 Web 示例为例，在仓库根目录执行。
 
 ```sh
@@ -75,11 +86,13 @@ git push github main
 
 ## 原始资料与站点目录设计
 
-**一级分类固定为 Dockerfile、Docker Compose、知识库，分类下按目录递归分组。** 顶部导航显示分类和入口数量。选中分类后，左侧显示对应目录，点击文件查看详情。
+**Docker Compose 和 Dockerfile 默认按用途浏览。** 可以从「自动化与消息 → Node-RED」找到流程自动化示例，从「应用运行环境 → Java 8 + OpenResty」找到旧项目的镜像构建方式。切换到「按目录」能看原有文件树，浏览器会记住选择。知识库继续按专题和原始笔记浏览。
+
+顶部数字统计文件数，左侧用途分组统计目录数。同目录的多份 YAML 共用一行，右侧按名称切换配置，例如 Redis 的单机版与集群版。链接、收藏、最近浏览和 AI 引用仍定位到具体文件。
 
 ### 导航树与源目录
 
-左侧导航按「组 → 子组 → 文件」展开，组可以同时包含文件和任意层级的子组。下图节选实际源目录，标注了只在详情中显示的资料。
+在「按目录」视图中，左侧按「组 → 子组 → 文件」展开，组可以同时包含文件和任意层级的子组。下图节选实际源目录，标注了只在详情中显示的资料。
 
 ```text
 site/_source/
@@ -142,7 +155,7 @@ site/_source/
 ### Jekyll 如何渲染
 
 1. [目录插件](site/_plugins/catalog.rb) 在构建时核对 Git 跟踪文件与[公开清单](tools/site/public.sha256)，静态读取 YAML、Dockerfile 和 Markdown。构建不执行示例脚本，不读取真实环境变量。
-2. Jekyll 将资料写入 `assets/data/catalog.js`。浏览器根据相对路径生成目录树和搜索结果，以 URL 片段保存入口与当前标签页。复制当前地址可直接分享。
+2. Jekyll 从服务目录的 [README 文件头](site/README.md#维护用途信息)读取用途，从 Compose 配置提取镜像、端口、服务数与挂载数，从 Dockerfile 提取基础镜像和声明端口。浏览器使用同一份 `assets/data/catalog.js` 生成两种导航和搜索结果。复制当前地址可直接分享具体文件与标签页。
 3. 新增或修改公开资料后，按[站点说明](site/README.md)更新清单并重建。发布流程会校验产物路径、正文摘要及桌面和手机交互。
 
 ## AI 助手

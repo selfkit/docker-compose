@@ -113,6 +113,7 @@ async function main() {
       if(kind!=='KnowledgeBase'){
         assert.equal(await run("document.querySelectorAll('.purpose .leaf').length"),await run(`new Set(entries.filter(d=>d.kind==='${kind}').map(folderOf)).size`));
         if(kind==='Dockerfile'){
+          await run("go(byPath.get('Dockerfile/Centos7+java+nginx/Dockerfile'))");
           assert.equal(await run("document.querySelector('.facts').innerText.includes('centos:7.6.1810')"),true);
           assert.equal(await run("document.querySelector('h1').textContent"),'Java 8 + OpenResty');
         }
@@ -150,6 +151,8 @@ async function main() {
       assert.equal(await run(`${folder}.querySelector('.leaf.on').textContent`),service+".yml");
     }
     assert.equal(await run("entries[id].title"),"MySQL");
+    await run("document.querySelector('.configuration .tools button').click(); $('editing').value='unsaved'; document.querySelector('.browse button:first-child').click()");
+    assert.equal(await run("id===byPath.get('DockerCompose/mysql/docker-compose-mysql.yml') && $('editing').value==='unsaved' && document.querySelector('.purpose .leaf.on').innerText.includes('MySQL')"),true);
     await run("document.querySelector('.browse button:first-child').click(); searchBox(); $('query').value='流程自动化'; results(); $('hits').children[0].click()");
     assert.equal(await run("entries[id].title==='Node-RED' && document.querySelector('.facts').textContent.includes('1880:1880')"),true);
     assert.equal(await run("showTab(1); !document.querySelector('.markdown').innerText.includes('category:')"),true);
@@ -245,6 +248,7 @@ async function main() {
     assert.equal(await run("$('app').classList.contains('show') && entries[id].kind==='Dockerfile' && !$('app').classList.contains('full')"),true);
     await run("toggleDirectory();go(redis);document.querySelector('.mobile').click()");
     assert.equal(await run("document.querySelector('#app').classList.contains('show') && getComputedStyle($('side')).display !== 'none'"),true);
+    assert.equal(await run("document.querySelector('.purpose .leaf.on').clientHeight>=44 && $('side').scrollWidth<=$('side').clientWidth"),true);
     await run("toggleDirectory()");
     const failures=await run(`entries.flatMap((d,i)=>{
       go(i,0,false)

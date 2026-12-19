@@ -2,9 +2,11 @@
 """Create a public example and register only its files in the catalog."""
 import argparse
 from hashlib import sha256
+import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,14 +29,50 @@ def register(files):
     updated.replace(LIST)
 
 
-def templates(kind, name, title, variant):
+def choose_category(kind):
+    # Offer the category lines already used by this collection. Jekyll owns YAML parsing.
+    root = SOURCE / ("DockerCompose" if kind == "compose" else "Dockerfile")
+    choices = set()
+    for path in root.glob("*/**/README.md"):
+        text = path.read_text(encoding="utf-8")
+        if text.startswith("---\n"):
+            match = re.search(r"^category:[ \t]*(.+)$", text.split("\n---", 1)[0], re.M)
+            if match:
+                choices.add(match[1].strip().strip("'\""))
+    menu = {str(i): label for i, label in enumerate(sorted(choices), 1)}
+    if menu:
+        print("  ".join(f"{i}. {label}" for i, label in menu.items()))
+    while True:
+        answer = input("用途分类（输入编号或新分类名，回车选其他）> ").strip()
+        if not answer.isdecimal() or answer in menu:
+            return menu.get(answer, answer) or "其他"
+        print("没有这个编号，请重新选择。")
+
+
+def guide_info(args, folder):
+    prompt = not args.no_input and sys.stdin.isatty()
+    title = args.title
+    if prompt and not title:
+        title = input(f"显示名称 [{folder.name}] > ").strip()
+    info = {
+        "name": title or folder.name,
+        "category": args.category or (choose_category(args.kind) if prompt else "其他"),
+        "summary": args.summary or (input("简短用途（如 流程自动化）> ").strip() if prompt else ""),
+        "description": args.description or (input("功能简介（用一句话说明适用场景）> ").strip() if prompt else ""),
+    }
+    header = "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n" for key, value in info.items())
+    return info["name"], f"---\n{header}---\n\n"
+
+
+def templates(args):
+    kind, name, title = args.kind, args.name, args.title
+    variant = getattr(args, "variant", None)
     if not all(re.fullmatch(r"[\w-][\w. +-]*", part) for part in name.split("/")):
         raise ValueError("请用 / 分隔目录名，不能使用绝对路径、隐藏目录或 ..")
     if variant and (kind != "compose" or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", variant)):
         raise ValueError("--variant 仅用于 Compose，请使用小写字母、数字和连字符")
     if title and ("\n" in title or "\r" in title):
         raise ValueError("标题应为一行")
-    label = title or name.split("/")[-1]
     if kind == "article":
         path = SOURCE / "KnowledgeBase/实战手册" / (name.removesuffix(".md") + ".md")
         return {path: f"""# {title or path.stem}
@@ -53,9 +91,10 @@ def templates(kind, name, title, variant):
 """}
     if kind == "dockerfile":
         folder = SOURCE / "Dockerfile" / name
+        label, header = guide_info(args, folder)
         return {
             folder / "Dockerfile": 'FROM alpine:3.21\nCMD ["echo", "Hello Compose Hub"]\n',
-            folder / "README.md": f"""# {label}
+            folder / "README.md": f"""{header}# {label}
 
 在当前目录准备构建上下文，按实际项目替换基础镜像和启动命令。
 
@@ -80,7 +119,8 @@ docker run --rm local-example
 """}
     readme = folder / "README.md"
     if not readme.exists():
-        files[readme] = f"""# {label} · 操作指南
+        label, header = guide_info(args, folder)
+        files[readme] = f"""{header}# {label} · 操作指南
 
 示例使用本机端口 8088。请按实际服务替换镜像、端口及验证方法。
 
@@ -95,7 +135,7 @@ docker compose -f {filename} ps
 访问 http://127.0.0.1:8088/ 验证服务。
 """
     else:
-        print(f"已有 README.md 保持原样。请补充章节  ## [{filename}]({filename})")
+        print(f"已有 README.md 保持原样。可在 variants 下填写配置名称，请补充章节  ## [{filename}]({filename})")
     return files
 
 
@@ -106,6 +146,11 @@ def main():
         sub = commands.add_parser(kind)
         sub.add_argument("name", help="相对分组路径，例如 demo/web")
         sub.add_argument("--title", help="文档标题")
+        if kind != "article":
+            sub.add_argument("--category", help="用途分类，默认为其他")
+            sub.add_argument("--summary", help="简短用途")
+            sub.add_argument("--description", help="一句话介绍功能和适用场景")
+            sub.add_argument("--no-input", action="store_true", help="跳过交互，未指定的字段使用默认值")
         if kind == "compose":
             sub.add_argument("--variant", help="同服务的另一套配置，如 dev")
     sync = commands.add_parser("sync", help="仅更新指定已审核文件的摘要")
@@ -120,7 +165,7 @@ def main():
                        cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     else:
         try:
-            files = templates(args.kind, args.name, args.title, getattr(args, "variant", None))
+            files = templates(args)
         except ValueError as error:
             parser.error(str(error))
         for f in files:

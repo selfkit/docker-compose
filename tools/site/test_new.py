@@ -1,5 +1,6 @@
 """Exercise the documented commands without changing the caller's index."""
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -24,13 +25,14 @@ class NewTests(unittest.TestCase):
 
     def invoke(self, *args, ok=True):
         result = subprocess.run([sys.executable, "tools/site/new.py", *args], cwd=self.root,
-                                capture_output=True, text=True)
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, ok, result.stderr)
 
     def test_create_variants_then_update(self):
         self.invoke("compose", "web-demo", "--title", "网站")
         readme = self.source / "DockerCompose/web-demo/README.md"
         original = readme.read_text()
+        self.assertIn('category: "其他"', original)
         self.assertIn("# 网站 · 操作指南", original)
         self.invoke("compose", "web-demo", "--variant", "dev")
         self.assertEqual(readme.read_text(), original)
@@ -45,6 +47,30 @@ class NewTests(unittest.TestCase):
         self.assertEqual(self.manifest.read_text(), "".join(
             f"{hashlib.sha256((self.source / path).read_bytes()).hexdigest()}  {path}\n" for path in sorted(names)))
         self.assertEqual(subprocess.check_output(["git","diff","--cached","--name-only"],cwd=self.root), b"")
+
+    def test_purpose_metadata(self):
+        fields = {"name": "Web 示例", "category": "网站与工具", "summary": "站点: 预览",
+                  "description": '测试 "Web" #1'}
+        self.invoke("dockerfile", "frontend/site", "--title", fields["name"],
+                    "--category", fields["category"], "--summary", fields["summary"],
+                    "--description", fields["description"], "--no-input")
+        guide = (self.source / "Dockerfile/frontend/site/README.md").read_text()
+        header, body = guide.removeprefix("---\n").split("\n---\n")
+        self.assertEqual({key: json.loads(value) for key, value in
+                          (line.split(": ", 1) for line in header.splitlines())}, fields)
+        self.assertTrue(body.strip().startswith("# Web 示例"))
+
+    def test_interactive_service(self):
+        self.invoke("compose", "db", "--category", "数据存储")
+        result = subprocess.run(
+            [sys.executable, "-c", "import sys; sys.path.insert(0, 'tools/site'); "
+             "import new; sys.stdin.isatty=lambda:True; new.main()", "compose", "postgres"],
+            cwd=self.root, input="PostgreSQL\n1\n关系数据库\n存储业务数据。\n",
+            capture_output=True, text=True, check=True)
+        self.assertIn("1. 数据存储", result.stdout)
+        guide = (self.source / "DockerCompose/postgres/README.md").read_text()
+        self.assertIn('name: "PostgreSQL"\ncategory: "数据存储"\nsummary: "关系数据库"', guide)
+        self.assertIn('description: "存储业务数据。"', guide)
 
     def test_reject_overwrite_and_escape(self):
         self.invoke("article", "one")
