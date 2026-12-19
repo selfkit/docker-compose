@@ -137,3 +137,20 @@ mark {background:#ffdc83;color:#17253b}
 #thread .compact {font-size:12px;white-space:normal;overflow-wrap:anywhere}
 #thread .bubble {margin-left:10%;width:fit-content;max-width:90%;margin-inline-start:auto}
 #connection {max-width:100px}
+#profileSelect {margin-top:12px;font-size:13px;padding:7px 9px}
+#storageWarning:not(:empty) {margin-top:6px;color:var(--ink)}
+#apiForm [hidden] {display:none}
+#apiForm .sp {min-width:0}
+#side .history-item {display:flex;align-items:center}
+#side .history-item button:last-child {flex:none;width:auto;padding:5px 9px;color:var(--sub)}
+#side .history-item button:last-child:hover {color:#df5050}
+#thread .markdown {margin:6px 0}
+.answer.markdown h1,.answer.markdown h2,.answer.markdown h3 {font-size:1.08em;margin:12px 0 4px}
+.answer.markdown p,.answer.markdown ul,.answer.markdown ol {margin:6px 0}
+.answer.markdown ul,.answer.markdown ol {padding-inline-start:1.45em}
+.answer.markdown td,.answer.markdown th {font-size:13px;min-width:80px;padding:5px 8px}
+.answer.markdown pre {font-size:12px}
+.markdown pre .hljs-keyword,.markdown pre .hljs-attr,.markdown pre .hljs-section,.markdown pre .hljs-name {color:#89bcff}
+.markdown pre .hljs-string,.markdown pre .hljs-built_in,.markdown pre .hljs-literal {color:#9ee6c4}
+.markdown pre .hljs-number,.markdown pre .hljs-variable {color:#ffd391}
+.markdown pre .hljs-comment {color:#9dadc9}

@@ -12,6 +12,8 @@ EXPECTED_FILES = {
     "assets/data/catalog.js",
     "assets/js/dock.js",
     "assets/js/ai-client.js",
+    "assets/js/ai-history.js",
+    "assets/js/markdown-vendor.js",
 }
 EXPECTED_DIRS = {"assets", "assets/css", "assets/data", "assets/js"}
 

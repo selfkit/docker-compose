@@ -22,7 +22,7 @@
 
 **新增服务、镜像或文章只需改 `site/_source/` 和公开清单。** 顶部分类数量、左侧目录、搜索和 AI 引用列表会在构建后更新。分类手册里的链接和入口数由人维护，需要在对应分类的 `README.md` 里同步修改。
 
-按需要选一个例子，最后统一做[审核与发布](#审核与发布)。文件名区分大小写。先按[本地预览](#本地预览)装好依赖，再回到仓库根目录。审核需要 Python 3，检查 Compose 配置还需安装 Docker Compose。
+优先用[一键新增资料](../README.md#一键新增资料)生成模板。下面的手工示例便于了解文件规范。按需要选一种方式，最后做[审核与发布](#审核与发布)。文件名区分大小写。先按[本地预览](#本地预览)装好依赖，再回到仓库根目录。新增脚本需要 Python 3.9 或更高版本和 Git，检查 Compose 配置还需安装 Docker Compose。
 
 ### 新建 Compose 服务
 
@@ -91,7 +91,9 @@ CMD ["echo", "Hello Compose Hub"]
 
 ### 新建知识库文章
 
-直接新建 `site/_source/KnowledgeBase/Docker/Compose/配置校验.md`。目录决定层级，首个 Markdown 标题作为文章名，不需要 Jekyll 文件头。这里的 `README.md` 也是独立文章。
+执行 `python3 tools/site/new.py article "编排与网络/配置校验" --title "如何校验 Compose 配置"`，或直接新建 `site/_source/KnowledgeBase/实战手册/编排与网络/配置校验.md`。目录决定层级，首个 Markdown 标题作为文章名，不需要 Jekyll 文件头。若值得从首页推荐，在[手册首页](_source/KnowledgeBase/实战手册/README.md)增加相对链接。
+
+整理旧案例时保留原文件和真实结论。专题内用相对链接引用原文，例如 `[网络与子网规划](../../Docker/Compose/网络与子网规划.md)`，文件名中的空格写为 `%20`。构建后侧栏把手册外的知识库文件归入「原始笔记」。发布检查会验证手册中的站内文件链接。
 
 ```markdown
 # 如何校验 Compose 配置
@@ -112,7 +114,7 @@ git add -- site/_source/DockerCompose/web-demo/docker-compose-web-demo.yml site/
 git add -- site/_source/Dockerfile/hello/Dockerfile site/_source/Dockerfile/hello/README.md
 
 # 知识库
-git add -- site/_source/KnowledgeBase/Docker/Compose/配置校验.md
+git add -- site/_source/KnowledgeBase/实战手册/编排与网络/配置校验.md
 ```
 
 ```sh
@@ -122,6 +124,8 @@ git diff -- site/_source
 ```
 
 **2. 更新公开清单。** 先核对暂存内容已脱敏，最后一条命令应无输出。插件通过 Git 获取文件名，再读取磁盘正文。未跟踪的文件不会入站，部分暂存会导致清单和提交内容不一致。重命名、修改和删除资料后也要执行此步。只改站点代码或仓库根目录说明时，无需更新清单。
+
+只新增或修改少量文件时用 `python3 tools/site/new.py sync 文件路径1 文件路径2` 更新指定条目。删除、重命名或需要刷新完整清单时，确认所有资料变更都已审核，再执行以下命令。
 
 ```sh
 (
@@ -154,14 +158,14 @@ git commit -m "新增 Web 示例和操作指南"
 git push github main
 ```
 
-推送后打开 [Compose Hub Pages](https://github.com/selfkit/docker-compose/actions/workflows/pages.yml)，选择 **Run workflow → main**，勾选 **publish** 并运行。普通推送不发布。等 `deploy` 成功后，在[线上站点](https://docker.tannn.cn/)搜索新文件名复核。
+推送 GitHub 的 `main` 后，[Compose Hub Pages](https://github.com/selfkit/docker-compose/actions/workflows/pages.yml) 自动验收和部署。等 `deploy` 成功后，在[线上站点](https://docker.tannn.cn/)搜索新文件名复核。
 
 | 遇到的问题 | 检查方法 |
 | --- | --- |
 | 本地目录没有新文件 | 用 `git ls-files -- site/_source` 检查路径和大小写，确认文件已暂存，重新构建 |
 | 提示“公开资料清单已变化” | 核对是否有未暂存修改，检查脱敏结果后重新生成并提交清单 |
 | 出现 `Catalog differs from the approved public sources` | 检查 YAML 是否有顶层 `services`、Dockerfile 是否放在正确分类中 |
-| 线上仍为旧内容 | 检查 GitHub 分支、工作流对应的提交和 `deploy` 状态，确认已勾选 `publish` |
+| 线上仍为旧内容 | 核对 GitHub 的 `main`、工作流对应的提交和 `deploy` 状态。只有手动发布需要勾选 `publish` |
 
 ## 扩展站点功能
 
@@ -176,6 +180,6 @@ git push github main
 ## 浏览器行为
 
 - 全局搜索支持文件路径、正文、关联路径与报错。使用 ⌘ K 或 Ctrl K 打开搜索。
-- 收藏按路径保存在当前浏览器，草稿只保留到刷新为止。配置编辑、对比与下载不会写回仓库。
+- 收藏按路径保存在当前浏览器，编辑器草稿在刷新后重置。作为 AI 引用发送过的草稿可能已随历史保存在本机。配置编辑、对比与下载不会写回仓库。
 - AI 工作台由浏览器直连 OpenAI Chat Completions 或 Claude Messages。详见[连接与备份说明](../README.md#ai-助手)。
-- GitHub Actions 默认只验收，发布操作见[根目录说明](../README.md#github-pages)。
+- GitHub Actions 自动发布和手动检查见[根目录说明](../README.md#github-pages)。

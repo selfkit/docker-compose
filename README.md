@@ -2,17 +2,65 @@
 
 > **公开示例版**　仅保留站点、说明文档、Compose 和 Dockerfile 示例。SQL、环境文件、证书、密钥、运行数据和配套私有配置未随仓库提供。请先按实际环境补齐依赖和 `REPLACE_ME` 参数。文档中的目录树描述完整环境，公开示例不能直接部署。
 
-Docker Compose 示例、Dockerfile、配套配置和运维手册，以及用于浏览资料的 Jekyll 静态站。站点从公开资料生成导航、详情和全文搜索，AI 助手可由浏览器直连 OpenAI 兼容接口。
+从 [Docker 实战手册](site/_source/KnowledgeBase/实战手册/README.md) 按故障现象查解决路径，或在 [Compose Hub](https://docker.tannn.cn/) 搜索配置、报错和原始笔记。AI 助手可在浏览器中直连 OpenAI 兼容接口和 Claude Messages。
 
 ## 我要新增什么
 
 | 目标 | 从这里开始 |
 | --- | --- |
+| 一条命令生成目录、模板和公开清单 | [一键新增资料](#一键新增资料) |
 | 新服务或同一服务的另一套配置 | [新建 Compose 入口和操作文档](site/README.md#新建-compose-服务) |
 | 新的镜像构建示例或知识库文章 | [新建 Dockerfile](site/README.md#新建-dockerfile) · [新建知识库文章](site/README.md#新建知识库文章) |
 | 把本地修改发布到网站 | [审核文件、更新清单并发布](site/README.md#审核与发布) |
 | 新的 AI 模型、服务商或对话 | [新增或切换 AI 连接](#新增或切换-ai-连接) · [新建对话](#新建对话) |
 | 给站点增加快捷提问、接口协议或一级分类 | [扩展站点功能](site/README.md#扩展站点功能) |
+
+## 一键新增资料
+
+在 **Git 仓库根目录** 使用 Python 3.9 或更高版本，无需安装 Python 依赖。按需要选一条运行，`--title` 可省略。查看帮助用 `python3 tools/site/new.py --help`。
+
+```sh
+# 新服务，生成 DockerCompose/web-demo/docker-compose-web-demo.yml 和 README.md
+python3 tools/site/new.py compose web-demo --title "Web 示例"
+
+# 同一服务再加一套配置，生成 docker-compose-web-demo-dev.yml
+python3 tools/site/new.py compose web-demo --variant dev
+
+# 新镜像，生成 Dockerfile/apps/hello/Dockerfile 和 README.md
+python3 tools/site/new.py dockerfile apps/hello --title "Hello 示例镜像"
+
+# 新文章，生成 KnowledgeBase/实战手册/现场排障/磁盘排查.md
+python3 tools/site/new.py article "现场排障/磁盘排查" --title "如何定位磁盘占用"
+```
+
+以上路径均在 `site/_source/` 下。脚本会创建缺少的目录，拒绝覆盖已有文件。它用 `git add --intent-to-add` 让本地构建识别新路径，只更新新文件在 `tools/site/public.sha256` 中的摘要。**文件正文需要自己审核、暂存和提交。**
+
+### 编辑、验证和发布
+
+1. 替换模板中的镜像、参数、操作和验收方法。新增变体时，按脚本提示在原有 `README.md` 中补上 `## [docker-compose-web-demo-dev.yml](docker-compose-web-demo-dev.yml)` 及使用步骤。目录和搜索自动生成，分类手册里的推荐链接手动维护。
+2. 检查变动，去掉密钥和私有信息。用 `sync` 刷新本次审核过的文件。下面以只新增第一条 Web 示例为例，在仓库根目录执行。
+
+```sh
+dir=site/_source/DockerCompose/web-demo
+git diff -- "$dir"
+docker compose -f "$dir/docker-compose-web-demo.yml" config --quiet
+python3 tools/site/new.py sync "$dir/docker-compose-web-demo.yml" "$dir/README.md"
+git diff -- tools/site/public.sha256
+(cd site && bundle exec jekyll build) && python3 tools/site/check-pages-output.py site/_site
+```
+
+3. [本地预览](#本地预览)通过后，回到仓库根目录检查待提交内容。以下发布示例假设当前分支为 `main`，GitHub 远端名为 `github`。
+
+```sh
+dir=site/_source/DockerCompose/web-demo
+git add -- "$dir/docker-compose-web-demo.yml" "$dir/README.md" tools/site/public.sha256
+git diff --cached --stat
+git diff --cached --check
+git commit -m "新增 Web 示例和操作指南"
+git push github main
+```
+
+文章只需校验内容和站点，例如 `python3 tools/site/new.py sync "site/_source/KnowledgeBase/实战手册/现场排障/磁盘排查.md"`。若同时更新了手册首页，一并传入首页路径。手工新建、删除或重命名资料的流程见[审核与发布](site/README.md#审核与发布)。
 
 ## 仓库目录
 
@@ -23,7 +71,7 @@ Docker Compose 示例、Dockerfile、配套配置和运维手册，以及用于�
 | [design/](design/) | 界面原型及设计说明 |
 | [tools/site/](tools/site/) | 站点测试和校验工具 |
 
-从 [容器操作手册](site/_source/DockerCompose/README.md)、[Dockerfile 构建手册](site/_source/Dockerfile/README.md) 或 [Docker 知识库](site/_source/KnowledgeBase/README.md) 开始阅读。运行 Compose 前进入 `site/_source/DockerCompose/<组路径>/`，构建镜像时进入对应的 `site/_source/Dockerfile/<组路径>/`。已忽略的本机运行数据不会跟随 Git 文件迁移，重启旧容器前先核对绑定挂载的数据目录。
+从 [容器操作手册](site/_source/DockerCompose/README.md)、[Dockerfile 构建手册](site/_source/Dockerfile/README.md) 或 [Docker 实战手册](site/_source/KnowledgeBase/实战手册/README.md) 开始阅读。运行 Compose 前进入 `site/_source/DockerCompose/<组路径>/`，构建镜像时进入对应的 `site/_source/Dockerfile/<组路径>/`。已忽略的本机运行数据不会跟随 Git 文件迁移，重启旧容器前先核对绑定挂载的数据目录。
 
 ## 原始资料与站点目录设计
 
@@ -60,7 +108,11 @@ site/_source/
 │   └── 2024framework/
 │       └── docker-compose-2024.yml
 └── KnowledgeBase/                        页面显示为「知识库」
-    ├── README.md                         独立文章
+    ├── 实战手册/
+    │   ├── README.md                     知识库默认入口
+    │   └── 编排与网络/
+    │       └── 容器外网不通.md
+    ├── README.md                         原始笔记索引
     └── Docker/
         └── 基础/
             ├── 01-Docker是什么.md
@@ -70,6 +122,8 @@ site/_source/
 - **组跟着原目录走。** Dockerfile 在自己的构建目录下显示；Compose 同目录的多份 YAML 各自是一个可打开的入口，不拼成一份。目录既可以直接有文件，也可以继续有子组。导航只显示有入口或有子入口的目录；纯附件目录在详情的「关联文件」里展开。
 - **沿用实际结构。** [2024framework](site/_source/DockerCompose/2024framework/) 保持一个组合目录，内部各容器不是额外的部署入口。[Windows](site/_source/DockerCompose/Windows/) 和 [linux](site/_source/DockerCompose/linux/) 作为原有目录组保留，不做一级类型，也不凭目录名推断兼容性。新内容仍优先放到同服务目录；平台差异小就写到操作文档，需要不同配置才并排加 YAML。通过源文件或说明确认差异，不从文件名擅自合并。
 - **按文件内容识别入口。** `DockerCompose/` 下的 YAML 必须有顶层 `services` 映射。只有 `include` 的文件不会生成入口，含 `services` 的覆盖文件会单独显示。Dockerfile 保留其构建上下文。知识库中每个 `.md` 文件都是独立文章，包括各级 `README.md` 和 `问题.md`。
+
+知识库首页按现场现象和任务组织。**原始笔记**是侧栏分组，源文件仍留在原路径，旧链接和收藏继续有效。新增专题请注明环境、验证过程、参考原文和实际结论，区分已验证修复、临时绕过与未解决的案例。
 
 ### 文件详情：三种类型各用自己的模板
 
@@ -95,11 +149,11 @@ site/_source/
 
 ### 新增或切换 AI 连接
 
-**每个标签页同时使用一套连接。** 同一服务换模型只需改模型 ID。要保留多套连接，可分别导出 JSON 文件，按服务商和模型命名。兼容下列协议的服务无需修改代码或重新发布。
+可保存多套连接，在 AI 助手顶部的下拉框切换。每套连接有独立的历史。想让同一服务的两个模型分开保留对话，选 **＋ 新增连接** 并分别命名。直接编辑已有连接的模型 ID 会沿用该连接的对话。
 
 1. 通过 [Compose Hub](https://docker.tannn.cn/) 或本机预览打开 **API 设置**。已有配置时，先按需 **导出 JSON**。未配置就发送会打开设置框，已输入的问题会保留。
 2. 先选协议和地址，再填写服务商提供的完整模型 ID 和个人 API Key，密钥无需加 `Bearer`。切换协议或编辑地址会清空表单中的密钥。
-3. 核对表单里的 **POST** 地址，点击 **测试连接**。这会向所选模型发送“仅回复 OK”，测试和聊天均可能计费。成功后点击 **保存连接**，再发送问题。更换地址或协议并保存会清空对话历史。
+3. 核对表单里的 **POST** 地址，点击 **测试连接**。这会向所选模型发送“仅回复 OK”，测试和聊天均可能计费。成功后点击 **保存连接**，再发送问题。更换地址或协议会另存为新连接，原连接和对话保留。
 
 | 协议 | API 地址示例 | 最终请求路径 |
 | --- | --- | --- |
@@ -114,19 +168,24 @@ OpenAI 也可直接填写以 `/chat/completions` 结尾的完整地址。远程�
 ```json
 {
   "version": 1,
+  "name": "开发环境",
   "protocol": "openai",
   "url": "https://api.example.com/v1",
   "model": "REPLACE_ME"
 }
 ```
 
-浏览器直连服务商，请使用个人受限密钥。默认导出不含密钥，刷新后清除连接和会话。勾选保留连接会将密钥明文写入本标签页的 `sessionStorage`，可用 **清除配置** 删除。勾选导出密钥会在 JSON 中明文写入 `key`，请勿分享或提交到仓库。
+**连接和密钥分开保存。** 浏览器在 `localStorage` 中保存连接名称、协议、地址、模型和偏好。密钥默认只在当前页面内存中，刷新后需要补填。勾选保留密钥才会将它明文写入本标签页的 `sessionStorage`。只用个人受限密钥，请勿把密钥写进地址。
+
+**导出 JSON** 备份当前表单中的一套连接，不含聊天记录，默认省略密钥。勾选导出密钥会将 `key` 明文写入文件，请勿分享或提交到仓库。导入后保存会创建新连接。
 
 ### 新建对话
 
 1. 打开要询问的资料，在 **AI 助手** 点 **＋**，或在 **AI 工作台** 点 **新对话**。新对话默认引用当前文件，包括临时编辑内容。普通聊天可点引用旁的 **×** 移除文件。
-2. 用 **引用资料** 添加其他文件，核对内容后按 Enter 发送，Shift + Enter 换行。追问会带上之前成功轮次的问题、引用和回答。移除当前引用不会删除历史内容，要彻底切换上下文请新建对话。
+2. 用 **引用资料** 添加其他文件，核对内容后按 Enter 发送，Shift + Enter 换行。追问会重发当前对话中成功的历史轮次。同一文件内容未变时，新一轮只附路径，内容变化时再附新版。移除当前引用不会删除前文，想减少长对话的上下文可新建对话。
 3. 只引用一份 Compose 或 Dockerfile 时，可要求模型“给出完整文件，用标注 yaml 或 dockerfile 的代码块返回”。点 **对比草稿** 检查差异，再决定是否 **应用到临时草稿**。要新增独立入口，请下载代码，按[新增资料流程](site/README.md#增加或更新资料)另存、审核并发布。网页不会写回仓库。
+
+完整回复支持标题、列表、表格和代码高亮。默认在当前浏览器的 `localStorage` 保存对话和已发送的引用原文，**包括发送时的编辑草稿**。共享设备上可在连接设置里取消保存并点击 **保存连接**，移除该连接的本地历史副本。AI 工作台可继续、删除单段对话或 **清空历史**。**删除连接** 会同时删除该连接的本机对话。不同域名间不共享这些记录。
 
 ## 本地预览
 
@@ -148,10 +207,10 @@ bundle exec jekyll serve
 
 ## GitHub Pages
 
-确认仓库可以公开后，推送到 GitHub 远端（本仓库的 `github`，不是 Gitee 的 `origin`）。在 GitHub 仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**，然后到 **Actions → Compose Hub Pages → Run workflow**：
+在 GitHub 仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**，并保持 `main` 为默认分支。
 
-- `publish` 默认关闭：只构建和验收，不部署。
-- 从默认分支运行并勾选 `publish`，才会发布站点。实际地址以工作流的部署输出为准。普通推送不会触发发布。
+- **自动发布**　推送到 GitHub 的 `main` 后，[Compose Hub Pages](.github/workflows/pages.yml) 自动测试新增脚本和 AI 协议，构建 Jekyll，核验公开文件、手册链接以及桌面和手机交互。全部通过才上传并部署。
+- **手动检查**　在 **Actions → Compose Hub Pages → Run workflow** 运行，默认只验收。需要手动重新部署时，选择默认分支并勾选 `publish`。
 
 工作流只上传核验通过的 Jekyll 静态产物，`site/_source/` 和原型目录不在其中。**这不等于从 Git 仓库或历史中移除原资料。** 若 GitHub 仓库本身公开，源码仍可能被访问；请先检查既有配置、SQL、密钥文件和历史，不要把产物检查当作仓库脱敏。公开清单验证文件是否经过确认，无法判断文件内容是否敏感。
 

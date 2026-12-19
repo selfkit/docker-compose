@@ -6,6 +6,8 @@ title: 配置仓库
 <header><button class="mobile" aria-label="切换目录" onclick="toggleDirectory()">☰</button><div class="row brand"><img src="{{ '/assets/docker.svg' | relative_url }}" width="40" height="40" alt="">{{ site.title | escape }}</div><nav id="nav"></nav><span class="sp"></span><button class="search" onclick="searchBox()" id="searchBtn" aria-label="全局搜索"></button><button class="hideSmall" id="theme" title="切换明暗主题" onclick="document.body.classList.toggle('dark')"></button><button id="gear" onclick="settings()">API 设置</button></header>
 <div id="app"><section id="side"></section><main id="view"></main><aside>
 <div class="row"><span class="assistant" id="spark"></span><h3>AI 助手</h3><button class="pill" id="connection" onclick="settings()">未配置</button><span class="sp"></span><button class="compact" onclick="resetChat()" title="新对话">＋</button><button class="compact" title="关闭助手" onclick="closeAI()">✕</button></div>
+<select id="profileSelect" aria-label="切换 AI 连接" onchange="switchProfile(this.value)" hidden></select>
+<small id="storageWarning" role="status"></small>
 <div id="refs" class="refs"></div><div id="thread"></div>
 <div class="compose"><textarea id="question" rows="3" aria-label="提问" placeholder="输入问题、粘贴报错或描述配置需求…"></textarea><div class="row"><button class="compact" onclick="pickRefs()">＋ 引用资料</button><span class="sp"></span><button id="send" class="main" onclick="send()">发送 ↑</button></div></div><small class="under" id="modelInfo">请先配置 AI 连接</small>
 </aside></div><dialog id="modal"></dialog>

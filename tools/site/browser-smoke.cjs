@@ -50,7 +50,7 @@ async function main() {
         res.writeHead(200,{"Content-Type":"text/event-stream"});
         res.write(sse("收到"));
         if(q.startsWith("等待停止"))return;
-        res.end(sse("\n```yaml\nservices: {}\n```\n<img src=x>")+"data: [DONE]\n\n");
+        res.end(sse("\n\n## 小结\n\n- **重点**\n\n|列|值|\n|---|---|\n|a|b|\n\n```yaml\nservices: {}\n```\n<img src=x>")+"data: [DONE]\n\n");
         return;
       }
       const file=resolve(out,"."+path.slice(base.length)+(path.endsWith("/")?"index.html":""));
@@ -104,6 +104,22 @@ async function main() {
       await run(`document.querySelector('#nav [data-kind="${kind}"]').click()`);
       assert.equal(await run("document.querySelector('#nav [aria-current]').dataset.kind"),kind);
       assert.equal(await run("document.querySelectorAll('#side .leaf').length"),await run(`entries.filter(d=>d.kind==='${kind}').length`));
+      if(kind==='KnowledgeBase'){
+        assert.equal(await run("entries[id].path === manualHome && !!$('view').querySelector('.markdown table')"),true);
+        const broken=await run(`Object.keys(docs).filter(p=>p.startsWith(manualRoot)).flatMap(p=>{
+          const doc=new DOMParser().parseFromString(docs[p].html,'text/html')
+          return [...doc.querySelectorAll('[data-doc]')].flatMap(a=>{
+            const target=decodeURIComponent(new URL(a.dataset.doc,location.origin+'/'+p).pathname.slice(1))
+            return byPath.has(target)||docs[target]?[]:[[p,target]]
+          })
+        })`);
+        assert.deepEqual(broken,[]);
+        await run("document.querySelector('[data-doc$=\"容器外网不通.md\"]').click()");
+        assert.equal(await run("$('view').innerText.includes('根因未解决')"),true);
+        await run("document.querySelector('[data-doc*=\"14-解决Docker\"]').click()");
+        assert.equal(await run("entries[id].path.startsWith('KnowledgeBase/Docker/') && document.querySelector('#side .leaf.on').getBoundingClientRect().height>0"),true);
+        assert.equal(await run("$('view').querySelector('.note button').click();entries[id].path===manualHome"),true);
+      }
     }
     await run("document.querySelector('#side .tree-heading button').click()");
     assert.equal(await run("document.querySelector('#side details[open]')"),null);
@@ -126,7 +142,9 @@ async function main() {
     assert.equal(await run("go(byPath.get('DockerCompose/nginx/docker-compose-nginxui.yml'),2); $('view').innerText.includes('/sbin/init') && !$('view').innerText.includes('invalid PID')"),true);
     assert.equal(await run("go(byPath.get('DockerCompose/nginx/docker-compose-certd.yml')); !availableTabs().has(2)"),true);
     assert.equal(await run("go(byPath.get('DockerCompose/mysql/docker-compose-mysql.yml'),1); !!document.querySelector('.markdown table')"),true);
-    await run("document.querySelector('#searchBtn').click(); $('query').value='repomd.xml'; $('query').dispatchEvent(new Event('input')); $('hits').querySelector('button').click()");
+    await run("document.querySelector('#searchBtn').click(); $('query').value='repomd.xml'; $('query').dispatchEvent(new Event('input'))");
+    assert.equal(await run("['实战手册','原始笔记'].every(label=>$('hits').innerText.includes('· '+label))"),true);
+    await run("$('hits').children[hits.findIndex(h=>h.path.endsWith('/CentOS 环境安装与卸载.md'))].click()");
     assert.equal(await run("document.querySelector('h1').textContent"),"CentOS 环境安装与卸载");
     assert.equal(await run("document.querySelector('mark')?.textContent"),"repomd.xml");
     await run("go(redis); [...document.querySelectorAll('.tools button')].find(b=>b.textContent.includes('编辑')).click(); $('editing').value=$('editing').value.replace('6378','6381'); $('editing').dispatchEvent(new Event('input')); document.querySelector('.tools button').click(); [...document.querySelectorAll('.status button')].find(b=>b.textContent==='对比原文').click()");
@@ -162,14 +180,19 @@ async function main() {
     await until(()=>run("chat.at(-1)?.done"),"Streaming chat failed");
     assert.equal(calls[1].stream,true);
     assert.match(calls[1].messages[0].content,/6381/);
-    assert.equal(await run("chat[0].blocks[0][2]==='services: {}\\n' && !document.querySelector('.answer img')"),true);
+    assert.equal(await run("answerBlocks.get(chat[0])[0]==='services: {}\\n' && !document.querySelector('.answer img')"),true);
+    assert.equal(await run("['h2','li strong','table td','pre .hljs-attr'].every(sel=>document.querySelector('.answer '+sel))"),true);
     await run("refs=[];$('question').value='普通回复';send()");
     await until(()=>run("chat.at(-1)?.a==='下一轮' && !job"),"JSON chat failed");
     assert.deepEqual(calls[2].messages.map(m=>m.role),["user","assistant","user"]);
     assert.equal(calls[2].messages[1].content,await run("chat[0].a"));
     assert.equal(calls[2].messages[2].content,"普通回复");
+    await run("refs=[redis];$('question').value='继续解释';send()");
+    await until(()=>run("chat.length===3 && !job"),"Repeated context request");
+    assert.equal(calls[3].messages.filter(x=>x.content.includes('6381')).length,1);
+    assert.equal(await run("chat.at(-1).files.length"),0);
     await run("resetChat();resume(0);$('question').value='等待停止';send()");
-    await until(()=>run("chat.length===3 && chat.at(-1).a==='收到'"),"No partial text");
+    await until(()=>run("chat.length===4 && chat.at(-1).a==='收到'"),"No partial text");
     await run("$('send').click()");
     assert.equal(await run("!job && chat.at(-1).error.includes('停止')"),true);
     await run("settings();$('key').value='invalid';$('test').click()");
@@ -179,9 +202,22 @@ async function main() {
     await dims(390,844,true);
     await send("Page.reload");
     await until(()=>run("document.querySelector('h1')?.textContent === 'Redis 单机'"),"Mobile UI did not render");
-    assert.equal(await run("config?.model==='test-model' && !chat.length"),true);
-    await run("settings();save()");
-    assert.equal(await run("!config && !sessionStorage.getItem(sessionKey)"),true);
+    assert.equal(await run("config?.model==='test-model' && chat.length===4 && chat[0].done && answerBlocks.get(chat[0]).length===1"),true);
+    assert.equal(await run("JSON.stringify(localStorage).includes('local-test')"),false);
+    await run("settings(false,true); $('profileName').value='备用';$('endpoint').value=location.origin+'"+base+"/v1';$('model').value='another';$('key').value='second-secret';$('apiForm').requestSubmit()");
+    assert.equal(await run("profiles.length===2 && !chat.length && config.model==='another'"),true);
+    await run("$('profileSelect').selectedIndex=0;$('profileSelect').dispatchEvent(new Event('change'))");
+    assert.equal(await run("config.model==='test-model' && chat.length===4 && config.key==='local-test'"),true);
+    await run("resetChat();settings();$('keepHistory').checked=false;$('apiForm').requestSubmit()");
+    assert.equal(await run("chat.length===0 && historyList.length===1 && !localStorage.getItem(historyKey(config.uid))"),true);
+    await run("settings();$('endpoint').value=location.origin+'/another/v1';$('endpoint').dispatchEvent(new Event('input'))");
+    assert.equal(await run("$('key').value"),'');
+    await run("$('key').value='another';$('apiForm').requestSubmit()");
+    assert.equal(await run("profiles.length===3 && !historyList.length && !chat.length"),true);
+    await run("const oldConfirm=window.confirm;window.confirm=()=>true;settings();save();resume(0);removeChat(0)");
+    assert.equal(await run("config.model==='test-model' && !historyList.length && !chat.length"),true);
+    await run("settings();save();settings();save();window.confirm=oldConfirm");
+    assert.equal(await run("!config && !sessionStorage.getItem(sessionKey) && !historyList.length"),true);
     assert.equal(await run("[...stars].includes(redis) && body(redis).includes('6378')"),true);
     assert.equal(await run("document.documentElement.scrollWidth<=390 && $('view').scrollWidth<=390"),true);
     await run("document.querySelector('#nav button:last-child').click(); document.querySelector('#nav [data-kind=Dockerfile]').click()");

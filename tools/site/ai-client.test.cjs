@@ -56,3 +56,19 @@ test("does not mark a truncated or failed generation as complete",()=>{
     assert.throws(()=>parser.push(new TextEncoder().encode("data: "+JSON.stringify(data)+"\n\n")),reason);
   }
 });
+
+const history = vm.runInNewContext(readFileSync(join(__dirname,"../../site/assets/js/ai-history.js"),"utf8")+"\naiHistory");
+test("repeat references use the last successful snapshot and include edited files",()=>{
+  const first={path:"a",text:"old value"},edited={path:"a",text:"new value"};
+  const turns=[];
+  turns.push({...history.turn(turns,"解释",[first]),done:true,a:"回答"});
+  turns.push({...history.turn(turns,"追问",[first]),done:true,a:"答案"});
+  assert.equal(turns[1].files.length,0);
+  turns.push({...history.turn(turns,"中止",[edited]),error:"stopped"});
+  const current=history.turn(turns,"重读",[edited]);
+  assert.equal(current.files[0].text,"new value");
+  const data=JSON.stringify(history.messages(turns,current));
+  assert.equal(data.match(/old value/g).length,1);
+  assert.equal(data.match(/new value/g).length,1);
+  assert.ok(!data.includes("中止"));
+});
