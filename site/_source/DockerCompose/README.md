@@ -22,6 +22,7 @@
 | [FunASR 语音识别](funasr/README.md) | 离线文件和实时语音使用不同入口，客户端要连接对应的宿主机端口 |
 | [Gitness](gitness/README.md) | Web 页面和 Git SSH 使用不同端口 |
 | [Grafana](grafana/README.md) | 先通过 8401 端口验证仪表盘，再按需配置反向代理 |
+| [Graylog 日志检索](graylog/README.md) | 先生成密钥和管理员密码摘要，再启动 MongoDB、OpenSearch 和 Graylog，手动创建日志输入 |
 | [Apache IoTDB](iotdb/README.md) | 以单机模式运行时序数据库，客户端连接宿主机的 6667 端口 |
 | [Java 应用](jar/README.md) | 先准备应用 JAR、依赖与挂载目录，再启动服务 |
 | [Jupyter Notebook](jupyter/README.md) | 按工作负载选择 Spark 或 TensorFlow |
@@ -35,6 +36,7 @@
 | [Nginx 与 OpenResty](nginx/README.md) | 按用途选择 Web 服务、管理界面或证书工具 |
 | [NocoDB](nocodb/README.md) | 启动后通过 8122 端口访问仪表盘 |
 | [Node-RED](node-red/README.md) | 通过 1880 端口打开流程编辑器，按流程需求核对其他对外端口 |
+| [Nuxt / Nitro](nuxt/README.md) | 准备自己的 Node 服务端构建产物，核对接口地址后在本机 3010 端口预览 |
 | [Omniscient 网关](omniscient/README.md) | 核对网关配置和应用地址后，从宿主机 3000 端口验证服务 |
 | [Redis 单机与集群](redis/README.md) | 单机使用 `conf/redis.conf` |
 | [Apache RocketMQ](rocketmq/README.md) | 先核对 `conf/broker.conf` 中的地址，再检查 NameServer、Broker 和 Proxy 的状态 |

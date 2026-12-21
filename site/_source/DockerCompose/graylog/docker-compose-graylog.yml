@@ -1,0 +1,58 @@
+services:
+  mongodb:
+    image: mongo:5.0
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    networks: [backend]
+
+  opensearch:
+    image: opensearchproject/opensearch:2.5.0
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      action.auto_create_index: "false"
+      plugins.security.disabled: "true"
+      plugins.security.ssl.http.enabled: "false"
+      OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
+    volumes:
+      - os_data:/usr/share/opensearch/data
+    networks: [backend]
+
+  graylog:
+    image: graylog/graylog:5.2
+    restart: unless-stopped
+    depends_on: [mongodb, opensearch]
+    entrypoint: ["/usr/bin/tini", "--", "wait-for-it", "opensearch:9200", "--", "/docker-entrypoint.sh"]
+    environment:
+      GRAYLOG_PASSWORD_SECRET: "${GRAYLOG_PASSWORD_SECRET:?请先生成 Graylog 密钥，见 README}"
+      GRAYLOG_ROOT_PASSWORD_SHA2: "${GRAYLOG_ROOT_PASSWORD_SHA2:?请先生成管理员密码摘要，见 README}"
+      GRAYLOG_HTTP_EXTERNAL_URI: "${GRAYLOG_HTTP_EXTERNAL_URI:-http://127.0.0.1:9000/}"
+      GRAYLOG_MONGODB_URI: mongodb://mongodb:27017/graylog
+      GRAYLOG_ELASTICSEARCH_HOSTS: http://opensearch:9200
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:1514:1514/tcp"
+      - "127.0.0.1:1514:1514/udp"
+      - "127.0.0.1:12201:12201/tcp"
+      - "127.0.0.1:12201:12201/udp"
+    volumes:
+      - graylog_data:/usr/share/graylog/data
+      - journal:/usr/share/graylog/data/journal
+    networks: [default, backend]
+
+networks:
+  backend:
+    internal: true
+
+volumes:
+  mongo_data:
+  mongo_config:
+  os_data:
+  graylog_data:
+  journal:

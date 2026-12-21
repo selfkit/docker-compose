@@ -3,3 +3,6 @@
 /.jekyll-metadata
 /.bundle/
 /vendor/
+/_source/DockerCompose/graylog/.env
+/_source/DockerCompose/nuxt/.env
+/_source/DockerCompose/nuxt/.output/

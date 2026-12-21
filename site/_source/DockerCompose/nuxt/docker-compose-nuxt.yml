@@ -1,0 +1,18 @@
+services:
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "server/index.mjs"]
+    environment:
+      NODE_ENV: production
+      NITRO_HOST: "0.0.0.0"
+      NITRO_PORT: "3000"
+    ports:
+      - "127.0.0.1:3010:3000"
+    volumes:
+      - type: bind
+        source: ./.output
+        target: /app
+        read_only: true
+        bind:
+          create_host_path: false
