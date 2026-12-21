@@ -1,0 +1,6 @@
+# macOS、Linux 和 Windows 检出文本文件时统一使用 LF
+* text=auto eol=lf
+
+# Windows 批处理脚本检出时使用 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
